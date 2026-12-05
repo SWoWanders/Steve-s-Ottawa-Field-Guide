@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.swowanders.stevesottawafieldguide",
+  "appName": "Steve's Field Guide",
+  "webDir": "www",
+  "backgroundColor": "#E6E0C9",
+  "android": {
+    "allowMixedContent": false
+  }
+}

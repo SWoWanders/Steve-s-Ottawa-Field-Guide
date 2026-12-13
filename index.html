@@ -8397,6 +8397,11 @@
     if (elgin[state.lang]) t = t.replace(/Elgin(?![A-Za-z])/g, elgin[state.lang]);
     // English only: "Lyon" is said "Lion" in Ottawa (Lyon Street, Lyon station, William Lyon Mackenzie King)
     if (state.lang === "en") t = t.replace(/\bLyon\b/g, "Lion");
+    // English only: "lead" as in leader is said "leed" (not the metal); BIA is spelled out
+    if (state.lang === "en") {
+      t = t.replace(/\b([Ll])ead (?=artist|singer|vocalist|guitarist|designer|architect|role|actor|actress|curator|sculptor|painter|engineer)/g, "$1eed ");
+      t = t.replace(/\bBIAs\b/g, "Bee Eye Ayes").replace(/\bBIA\b/g, "Bee Eye Aye");
+    }
     // English only: 3-digit numbers are read digit by digit ("112" -> "one one two"); spell them out
     if (state.lang === "en") {
       const ones = ["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];

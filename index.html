@@ -8395,6 +8395,18 @@
     // Respelled so each voice's own spelling rules give a hard G (a bare "gi" is soft in en/fr/es/pt).
     const elgin = {en:"Ellghin", fr:"Elguine", es:"Elguin", pt:"Elguin"};
     if (elgin[state.lang]) t = t.replace(/Elgin(?![A-Za-z])/g, elgin[state.lang]);
+    // English only: "Lyon" is said "Lion" in Ottawa (Lyon Street, Lyon station, William Lyon Mackenzie King)
+    if (state.lang === "en") t = t.replace(/\bLyon\b/g, "Lion");
+    // English only: 3-digit numbers are read digit by digit ("112" -> "one one two"); spell them out
+    if (state.lang === "en") {
+      const ones = ["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+      const tens = ["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+      const under100 = n => n < 20 ? ones[n] : tens[Math.floor(n/10)] + (n % 10 ? "-" + ones[n % 10] : "");
+      t = t.replace(/(?<![\d,.:\/#-])(\d{3})(?![\d,:\/%°-]|\.\d)/g, (m, d) => {
+        const n = +d, h = Math.floor(n/100), r = n % 100;
+        return ones[h] + " hundred" + (r ? " " + under100(r) : "");
+      });
+    }
     return t.replace(/ {2,}/g, " ");
   }
   function playScript(text){

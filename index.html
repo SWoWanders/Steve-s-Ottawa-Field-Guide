@@ -877,6 +877,33 @@
   /* ---------- Sample pilot data (6 Ottawa stops, real coordinates) ---------- */
   /* ---------- Translations: name + script per stop, per language ---------- */
   const TRANSLATIONS = {
+    "discovery-western-hemisphere-plaque": {
+      "fr": {
+        "name": "Plaque de la découverte de l'hémisphère occidental",
+        "blurb": "Une plaque de bronze dans le hall de Bibliothèque et Archives Canada, cadeau du centenaire des Canadiens d'origine islandaise.",
+        "script": "Dans le hall de Bibliothèque et Archives Canada, au 395, rue Wellington, se trouve une plaque de bronze intitulée Un chapitre de l'histoire du Canada : la découverte de l'hémisphère occidental. C'était un cadeau du centenaire offert au Canada en 1967 par des Canadiens d'origine islandaise. La plaque commémore la découverte de la côte est du Canada par des marins d'Islande et du Groenland à la fin du Xe siècle. Son texte figure en anglais et en français, avec l'islandais d'origine au centre, et elle représente un navire viking. Elle précise aussi que les recherches archéologiques confirment ces anciens récits islandais d'exploration et de colonisation."
+      },
+      "es": {
+        "name": "Placa del descubrimiento del hemisferio occidental",
+        "blurb": "Una placa de bronce en el vestíbulo de Library and Archives Canada, regalo del centenario de canadienses de origen islandés.",
+        "script": "En el vestíbulo de Library and Archives Canada, en el número 395 de Wellington Street, hay una placa de bronce titulada Un capítulo de la historia de Canadá: el descubrimiento del hemisferio occidental. Fue un regalo del centenario a Canadá en 1967 de canadienses de origen islandés. La placa conmemora el descubrimiento de la costa oriental de Canadá por navegantes de Islandia y Groenlandia a finales del siglo X. Su texto aparece en inglés y francés, con el islandés original en el centro, y muestra un barco vikingo. También señala que la investigación arqueológica respalda estos antiguos registros islandeses de exploración y colonización."
+      },
+      "de": {
+        "name": "Gedenktafel zur Entdeckung der westlichen Hemisphäre",
+        "blurb": "Eine Bronzetafel im Foyer von Library and Archives Canada, ein Jahrhundertgeschenk kanadischer Isländer.",
+        "script": "Im Foyer von Library and Archives Canada, 395 Wellington Street, hängt eine Bronzetafel mit dem Titel Ein Kapitel kanadischer Geschichte: Entdeckung der westlichen Hemisphäre. Sie war 1967 ein Geschenk zum 100-jährigen Bestehen Kanadas von Kanadiern isländischer Abstammung. Die Tafel erinnert an die Entdeckung der Ostküste Kanadas durch Seefahrer aus Island und Grönland im späten 10. Jahrhundert. Ihr Text steht auf Englisch und Französisch, mit dem isländischen Original in der Mitte, und sie zeigt ein Wikingerschiff. Außerdem heißt es dort, dass archäologische Forschungen diese alten isländischen Berichte über Erkundung und Besiedlung stützen."
+      },
+      "pt": {
+        "name": "Placa da descoberta do Hemisfério Ocidental",
+        "blurb": "Uma placa de bronze no saguão da Library and Archives Canada, presente do centenário de canadenses de origem islandesa.",
+        "script": "No saguão da Library and Archives Canada, no número 395 da Wellington Street, há uma placa de bronze intitulada Um capítulo da história do Canadá: a descoberta do Hemisfério Ocidental. Foi um presente do centenário ao Canadá em 1967, de canadenses de origem islandesa. A placa comemora a descoberta da costa leste do Canadá por navegadores da Islândia e da Groenlândia no final do século X. O texto aparece em inglês e francês, com o islandês original no centro, e mostra um navio viking. Ela também observa que a pesquisa arqueológica sustenta esses antigos registros islandeses de exploração e colonização."
+      },
+      "zh": {
+        "name": "发现西半球铭牌",
+        "blurb": "加拿大图书档案馆大厅内的一块青铜铭牌,是冰岛裔加拿大人赠送的百年纪念礼物。",
+        "script": "在加拿大图书档案馆(Library and Archives Canada)位于惠灵顿街395号的大厅里,有一块青铜铭牌,标题为《加拿大历史的一章:发现西半球》。这是1967年冰岛裔加拿大人赠送给加拿大的建国百年纪念礼物。铭牌纪念的是10世纪末来自冰岛和格陵兰的航海者发现加拿大东海岸。铭牌上的文字有英文和法文,中间是冰岛文原文,并绘有一艘维京船。铭牌还指出,考古研究支持这些关于探险和殖民的古老冰岛记载。"
+      }
+    },
     "parliament-hill": {
       "fr": {
         "name": "Édifices du Parlement",
@@ -5626,6 +5653,17 @@
   }
 
   const LOCATIONS = [
+    {
+      id:"discovery-western-hemisphere-plaque",
+      name:"Discovery of the Western Hemisphere Plaque",
+      points:[{lat:45.419652, lon:-75.708239}],
+      connectPoints:false,
+      radius:12, street:"Wellington Street",
+      blurb:"A bronze plaque in the Library and Archives Canada foyer, a Centennial gift from Canadians of Icelandic descent.",
+      script:"Inside the foyer of Library and Archives Canada, at 395 Wellington Street, is a bronze plaque titled A Chapter in Canadian History: Discovery of the Western Hemisphere. It was a Centennial gift to Canada in 1967 from Canadians of Icelandic descent. The plaque commemorates the discovery of the eastern coast of Canada by mariners from Iceland and Greenland in the late tenth century. Its text appears in English and French, with the original Icelandic in the centre, and it shows a Viking ship. It also notes that archaeological research supports these ancient Icelandic records of exploration and colonization.",
+      photoQuery:"Library and Archives Canada Discovery of the Western Hemisphere plaque",
+      noWebPhoto:true
+    },
     {
       id:"parliament-hill",
       name:"Parliament Buildings",

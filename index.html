@@ -8391,6 +8391,10 @@
     t = t.replace(/\bSt\.(?=\s+[A-ZÀ-Ý0-9])/g, "Saint").replace(/\bSt\./g, "Street");
     const dr = {en:"Doctor", fr:"docteur", es:"doctor", de:"Doktor", pt:"doutor", zh:"Dr"};
     t = t.replace(/\bDr\.(?=\s)/g, dr[state.lang] || dr.en);
+    // Local pronunciations (spoken text only). Ottawa says Elgin with a hard G, as in "gold".
+    // Respelled so each voice's own spelling rules give a hard G (a bare "gi" is soft in en/fr/es/pt).
+    const elgin = {en:"Ellghin", fr:"Elguine", es:"Elguin", pt:"Elguin"};
+    if (elgin[state.lang]) t = t.replace(/Elgin(?![A-Za-z])/g, elgin[state.lang]);
     return t.replace(/ {2,}/g, " ");
   }
   function playScript(text){

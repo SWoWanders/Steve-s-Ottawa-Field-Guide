@@ -8374,6 +8374,25 @@
     document.getElementById("btnPlay").style.display = speaking ? "none" : "";
     document.getElementById("btnStop").style.display = speaking ? "" : "none";
   }
+  // Text actually sent to the voice. Speech engines treat every full stop as the end of a sentence,
+  // so "Don W. Graham" gets a long pause after the W. Strip the dots from initials and expand the
+  // abbreviations that would otherwise be misread or paused on. The on-screen text is not changed.
+  function speechText(text){
+    let t = String(text);
+    // Initial chains such as J.A., W.E., O.J., U.S. -> "J A", "U S"
+    t = t.replace(/\b(?:[A-Z]\.){2,}/g, m => m.replace(/\./g, " ").trim() + " ");
+    // A single initial after a name (and after earlier initials): "Don W. Graham" -> "Don W Graham"
+    let prev;
+    do {
+      prev = t;
+      t = t.replace(/(\b[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+(?: [A-Z](?=[ .]))* )([A-Z])\.(?=\s+[A-ZÀ-Ý])/g, "$1$2");
+    } while (t !== prev);
+    // "St. Andrew's" -> Saint; any other "St." (a street) -> Street
+    t = t.replace(/\bSt\.(?=\s+[A-ZÀ-Ý0-9])/g, "Saint").replace(/\bSt\./g, "Street");
+    const dr = {en:"Doctor", fr:"docteur", es:"doctor", de:"Doktor", pt:"doutor", zh:"Dr"};
+    t = t.replace(/\bDr\.(?=\s)/g, dr[state.lang] || dr.en);
+    return t.replace(/ {2,}/g, " ");
+  }
   function playScript(text){
     if (!("speechSynthesis" in window)){
       setDot("dotAudio","warn"); setVoiceStatus("voiceNotSupported");
@@ -8388,7 +8407,7 @@
   // language's voice pack installed, so on failure this retries once with the
   // browser's default voice rather than just giving up on the narration.
   function speakWithLang(text, lang, allowFallback){
-    const utter = new SpeechSynthesisUtterance(text);
+    const utter = new SpeechSynthesisUtterance(speechText(text));
     const myId = ++state.utterId;   // ignore late events from cancelled/replaced utterances
     utter.rate = 0.98;
     if (lang) utter.lang = lang;

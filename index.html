@@ -670,15 +670,15 @@
   .me-wrap .me-dot{position:absolute; left:50%; top:50%; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; border:3px solid #fff; box-sizing:border-box;}
   .me-wrap .me-next{position:absolute; left:0; top:0; width:96px; height:96px; transform-origin:48px 48px; display:none;}
   .me-wrap .me-next svg{position:absolute; left:34px; top:6px; width:28px; height:30px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));}
-  /* Next unvisited stop: violet glow with pulsing rings */
+  /* Next unvisited stop: red glow with pulsing rings */
   .next-pulse{position:relative; width:64px; height:64px; pointer-events:none;}
   .next-pulse i{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%;
-    border:3px solid #8a3ffc; box-sizing:border-box; opacity:0; animation:nextPulse 2s ease-out infinite;}
+    border:3px solid #DC0414; box-sizing:border-box; opacity:0; animation:nextPulse 2s ease-out infinite;}
   .next-pulse i:nth-child(2){animation-delay:1s;}
   .next-pulse b{position:absolute; left:50%; top:50%; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%;
-    background:#8a3ffc; border:3px solid #fff; box-sizing:border-box; box-shadow:0 0 12px 4px rgba(138,63,252,.75); animation:nextGlow 1.4s ease-in-out infinite alternate;}
+    background:#DC0414; border:3px solid #fff; box-sizing:border-box; box-shadow:0 0 12px 4px rgba(220,4,20,.75); animation:nextGlow 1.4s ease-in-out infinite alternate;}
   @keyframes nextPulse{0%{transform:scale(1); opacity:.9;} 100%{transform:scale(3.4); opacity:0;}}
-  @keyframes nextGlow{0%{box-shadow:0 0 6px 2px rgba(138,63,252,.6);} 100%{box-shadow:0 0 18px 7px rgba(138,63,252,.95);}}
+  @keyframes nextGlow{0%{box-shadow:0 0 6px 2px rgba(220,4,20,.6);} 100%{box-shadow:0 0 18px 7px rgba(220,4,20,.95);}}
   @media (prefers-reduced-motion: reduce){ .next-pulse i{animation:none; opacity:.5; transform:scale(2.2);} .next-pulse b{animation:none;} }
   .size-seg button{min-width:48px;}
   .privacy-note{font-size:0.8rem; line-height:1.45; color:var(--ink-soft); margin:4px 0 0;}
@@ -7518,9 +7518,9 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
     sizeBands();
 
     // You-are-here: a dot, a translucent cone showing which way you face, and an arrow (set apart from
-    // the dot) pointing toward the next unvisited stop. The next stop itself glows and pulses violet.
+    // the dot) pointing toward the next unvisited stop. The next stop itself glows and pulses red.
     const coneSvg = `<svg class="me-cone" id="userCone" viewBox="0 0 96 96"><defs><radialGradient id="coneGrad" cx="48" cy="48" r="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${PAL.userFill}" stop-opacity="0.7"/><stop offset="1" stop-color="${PAL.userFill}" stop-opacity="0.05"/></radialGradient></defs><path d="M48 48 L21.6 10.3 A46 46 0 0 1 74.4 10.3 Z" fill="url(#coneGrad)" stroke="${PAL.userEdge}" stroke-opacity="0.55" stroke-width="1"/></svg>`;
-    const nextSvg = `<svg viewBox="0 0 28 30" fill="none"><path d="M14 1 L26 27 L14 21 L2 27 Z" fill="#8a3ffc" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+    const nextSvg = `<svg viewBox="0 0 28 30" fill="none"><path d="M14 1 L26 27 L14 21 L2 27 Z" fill="#DC0414" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
     state.headingIcon = L.divIcon({
       className: "",
       html: `<div class="me-wrap">${coneSvg}<div class="me-next" id="userNext">${nextSvg}</div><div class="me-dot" style="background:${PAL.userFill};box-shadow:0 0 0 2px ${PAL.userEdge},0 1px 6px rgba(0,0,0,.5)"></div></div>`,
@@ -7534,7 +7534,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
 
   }
 
-  // The next stop = the nearest stop you have not visited yet. It glows and pulses violet on the map,
+  // The next stop = the nearest stop you have not visited yet. It glows and pulses red on the map,
   // and an arrow beside your dot points toward it (north-up, same as the map).
   function updateNextStop(){
     if (!state.map || !state.pos) return;

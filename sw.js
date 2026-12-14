@@ -6,13 +6,13 @@
    - Our own map file (maps/ottawa.pmtiles, hosted in this repo): the whole file is saved the first time so the
      map works offline; the map reads it in slices ("range" requests), which we answer from the saved copy.
 */
-const SHELL = "ofg-shell-v2";
+const SHELL = "ofg-shell-v3";
 const RUNTIME = "ofg-runtime-v1";
 const MAX_TILES = 900;      // about 15 MB of map tiles
 const MAX_PHOTOS = 160;
 const NET_WAIT_MS = 4000;   // how long to wait for the network before using the saved page
 
-const PRECACHE_SAME = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./vendor/protomaps-leaflet.js"];
+const PRECACHE_SAME = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./vendor/protomaps-leaflet.js", "./vendor/leaflet/leaflet.js", "./vendor/leaflet/leaflet.css", "./vendor/leaflet/images/marker-icon.png", "./vendor/leaflet/images/marker-icon-2x.png", "./vendor/leaflet/images/marker-shadow.png", "./vendor/leaflet/images/layers.png", "./vendor/leaflet/images/layers-2x.png"];
 const PRECACHE_CROSS = [
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"

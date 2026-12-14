@@ -235,10 +235,10 @@
     border:1px solid var(--line); border-radius:2px; background:rgba(255,255,255,0.25);
     padding:8px 12px; margin:0 0 12px; font-size:0.86rem; line-height:1.5;
   }
-  .capture-tips summary{cursor:pointer; font-family:'IBM Plex Mono',monospace; font-size:0.76rem; color:var(--brass);}
+  .capture-tips summary{cursor:pointer; font-family:'IBM Plex Mono',monospace; font-size:0.76rem; color:var(--brass-dark);}
   .capture-tips ol{margin:8px 0 2px 18px; padding:0;}
   .capture-tips li{margin-bottom:5px;}
-  .acc-good{color:var(--moss);} .acc-ok{color:var(--brass);} .acc-bad{color:var(--rust);}
+  .acc-good{color:var(--moss);} .acc-ok{color:var(--brass-dark);} .acc-bad{color:var(--rust);}
   .capture-label{
     display:block; font-size:0.76rem; color:var(--ink-soft); margin:14px 0 5px;
   }
@@ -661,7 +661,29 @@
   #intro .legal{color:var(--black); font-weight:500;}
   #intro .agree-btn{background:var(--red); color:var(--cream-light); border:var(--bw) solid var(--black); box-shadow:var(--pop);}
 </style>
+<script>try{var _ts=localStorage.getItem("ofg-text");if(_ts==="118"||_ts==="136")document.documentElement.style.fontSize=_ts+"%";}catch(e){}</script>
 <script>try{if(localStorage.getItem("ofg-look")==="bold")document.getElementById("boldTheme").media="all";}catch(e){}</script>
+<style id="nextStopStyles">
+  /* You-are-here marker: dot + view cone (where you face) + arrow toward the next stop */
+  .me-wrap{position:relative; width:96px; height:96px; pointer-events:none;}
+  .me-wrap svg.me-cone{position:absolute; left:0; top:0; width:96px; height:96px; transform-origin:48px 48px; display:none;}
+  .me-wrap .me-dot{position:absolute; left:50%; top:50%; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; border:3px solid #fff; box-sizing:border-box;}
+  .me-wrap .me-next{position:absolute; left:0; top:0; width:96px; height:96px; transform-origin:48px 48px; display:none;}
+  .me-wrap .me-next svg{position:absolute; left:34px; top:6px; width:28px; height:30px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));}
+  /* Next unvisited stop: violet glow with pulsing rings */
+  .next-pulse{position:relative; width:64px; height:64px; pointer-events:none;}
+  .next-pulse i{position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%;
+    border:3px solid #8a3ffc; box-sizing:border-box; opacity:0; animation:nextPulse 2s ease-out infinite;}
+  .next-pulse i:nth-child(2){animation-delay:1s;}
+  .next-pulse b{position:absolute; left:50%; top:50%; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%;
+    background:#8a3ffc; border:3px solid #fff; box-sizing:border-box; box-shadow:0 0 12px 4px rgba(138,63,252,.75); animation:nextGlow 1.4s ease-in-out infinite alternate;}
+  @keyframes nextPulse{0%{transform:scale(1); opacity:.9;} 100%{transform:scale(3.4); opacity:0;}}
+  @keyframes nextGlow{0%{box-shadow:0 0 6px 2px rgba(138,63,252,.6);} 100%{box-shadow:0 0 18px 7px rgba(138,63,252,.95);}}
+  @media (prefers-reduced-motion: reduce){ .next-pulse i{animation:none; opacity:.5; transform:scale(2.2);} .next-pulse b{animation:none;} }
+  .size-seg button{min-width:48px;}
+  .privacy-note{font-size:0.8rem; line-height:1.45; color:var(--ink-soft); margin:4px 0 0;}
+  .feedback-link{display:inline-block; margin-top:10px; font-size:0.9rem; color:var(--ink); font-weight:600; text-decoration:underline;}
+</style>
 </head>
 <body>
 
@@ -770,8 +792,18 @@
         </div>
       </div>
       <div class="setting-row">
+        <label id="textSizeLabel">Text size</label>
+        <div class="seg size-seg">
+          <button class="ghost" id="textSize100" aria-label="Normal text">A</button>
+          <button class="ghost" id="textSize118" aria-label="Larger text">A+</button>
+          <button class="ghost" id="textSize136" aria-label="Largest text">A++</button>
+        </div>
+      </div>
+      <div class="setting-row">
         <button class="ghost" id="btnAbout">About &amp; safety</button>
       </div>
+      <p class="privacy-note" id="privacyNote">Privacy: your location and compass direction stay on your phone. The app never sends them anywhere, and there are no accounts, ads or tracking. Maps and photos load from the web like any web page.</p>
+      <a class="feedback-link" id="feedbackLink" href="https://github.com/SWoWanders/Steve-s-Ottawa-Field-Guide/issues/new" target="_blank" rel="noopener">Send feedback or report a mistake</a>
     </div>
   </div>
 </div>
@@ -4606,6 +4638,30 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
       "pt": "Configurações",
       "zh": "设置"
     },
+    "textSizeLabel": {
+      "en": "Text size",
+      "fr": "Taille du texte",
+      "es": "Tamaño del texto",
+      "de": "Textgröße",
+      "pt": "Tamanho do texto",
+      "zh": "文字大小"
+    },
+    "privacyNote": {
+      "en": "Privacy: your location and compass direction stay on your phone. The app never sends them anywhere, and there are no accounts, ads or tracking. Maps and photos load from the web like any web page.",
+      "fr": "Confidentialité : votre position et l'orientation de la boussole restent sur votre téléphone. L'application ne les envoie nulle part, et il n'y a ni compte, ni publicité, ni suivi. Les cartes et les photos se chargent depuis le Web, comme n'importe quelle page Web.",
+      "es": "Privacidad: tu ubicación y la dirección de la brújula se quedan en tu teléfono. La aplicación nunca las envía a ningún sitio, y no hay cuentas, anuncios ni rastreo. Los mapas y las fotos se cargan desde la web, como en cualquier página web.",
+      "de": "Datenschutz: Ihr Standort und die Kompassrichtung bleiben auf Ihrem Telefon. Die App sendet sie nirgendwohin, und es gibt keine Konten, keine Werbung und kein Tracking. Karten und Fotos werden wie bei jeder Webseite aus dem Internet geladen.",
+      "pt": "Privacidade: sua localização e a direção da bússola ficam no seu celular. O aplicativo nunca as envia para lugar nenhum, e não há contas, anúncios nem rastreamento. Mapas e fotos são carregados da web, como em qualquer página da web.",
+      "zh": "隐私:您的位置和指南针方向只保留在您的手机上。本应用不会将它们发送到任何地方,也没有账号、广告或跟踪。地图和照片像普通网页一样从网络加载。"
+    },
+    "feedbackLink": {
+      "en": "Send feedback or report a mistake",
+      "fr": "Envoyer des commentaires ou signaler une erreur",
+      "es": "Enviar comentarios o informar de un error",
+      "de": "Feedback senden oder einen Fehler melden",
+      "pt": "Enviar feedback ou relatar um erro",
+      "zh": "发送反馈或报告错误"
+    },
     "lookLabel": {
       "en": "Look",
       "fr": "Apparence",
@@ -7445,26 +7501,70 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
     state.map.on("zoom zoomend moveend", sizeBands);
     sizeBands();
 
-    const arrowSvg = `<svg viewBox="0 0 24 24" fill="none"><path d="M12 2 L18 20 L12 16 L6 20 Z" fill="${PAL.arrow}" stroke="${PAL.arrowStroke}" stroke-width="1"/></svg>`;
+    // You-are-here: a dot, a translucent cone showing which way you face, and an arrow (set apart from
+    // the dot) pointing toward the next unvisited stop. The next stop itself glows and pulses violet.
+    const coneSvg = `<svg class="me-cone" id="userCone" viewBox="0 0 96 96"><defs><radialGradient id="coneGrad" cx="48" cy="48" r="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${PAL.userFill}" stop-opacity="0.7"/><stop offset="1" stop-color="${PAL.userFill}" stop-opacity="0.05"/></radialGradient></defs><path d="M48 48 L21.6 10.3 A46 46 0 0 1 74.4 10.3 Z" fill="url(#coneGrad)" stroke="${PAL.userEdge}" stroke-opacity="0.55" stroke-width="1"/></svg>`;
+    const nextSvg = `<svg viewBox="0 0 28 30" fill="none"><path d="M14 1 L26 27 L14 21 L2 27 Z" fill="#8a3ffc" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
     state.headingIcon = L.divIcon({
       className: "",
-      html: `<div class="heading-arrow" id="userArrow">${arrowSvg}</div>`,
-      iconSize:[26,26], iconAnchor:[13,13]
+      html: `<div class="me-wrap">${coneSvg}<div class="me-next" id="userNext">${nextSvg}</div><div class="me-dot" style="background:${PAL.userFill};box-shadow:0 0 0 2px ${PAL.userEdge},0 1px 6px rgba(0,0,0,.5)"></div></div>`,
+      iconSize:[96,96], iconAnchor:[48,48]
+    });
+    state.nextIcon = L.divIcon({
+      className: "",
+      html: `<div class="next-pulse"><i></i><i></i><b></b></div>`,
+      iconSize:[64,64], iconAnchor:[32,32]
     });
 
+  }
+
+  // The next stop = the nearest stop you have not visited yet. It glows and pulses violet on the map,
+  // and an arrow beside your dot points toward it (north-up, same as the map).
+  function updateNextStop(){
+    if (!state.map || !state.pos) return;
+    const {lat, lon} = state.pos;
+    let best = null, bd = Infinity;
+    LOCATIONS.forEach(l => {
+      if (state.visited.has(l.id)) return;
+      const d = geofenceDistance(l, lat, lon);
+      if (d < bd){ bd = d; best = l; }
+    });
+    const arrow = document.getElementById("userNext");
+    if (!best){
+      if (state.nextMarker){ state.map.removeLayer(state.nextMarker); state.nextMarker = null; }
+      state.nextStopId = null;
+      if (arrow) arrow.style.display = "none";
+      return;
+    }
+    const tp = bearingTarget(best, lat, lon);
+    if (!state.nextMarker){
+      state.nextMarker = L.marker([tp.lat, tp.lon], {icon: state.nextIcon, interactive:false, keyboard:false, zIndexOffset:400}).addTo(state.map);
+    } else if (state.nextStopId !== best.id || Math.abs(state.nextMarker.getLatLng().lat - tp.lat) > 1e-6 || Math.abs(state.nextMarker.getLatLng().lng - tp.lon) > 1e-6){
+      state.nextMarker.setLatLng([tp.lat, tp.lon]);
+    }
+    state.nextStopId = best.id;
+    if (arrow){
+      if (bd <= best.radius){ arrow.style.display = "none"; }   // already inside: the stop is about to play
+      else {
+        arrow.style.display = "block";
+        arrow.style.transform = `rotate(${Math.round(bearing(lat, lon, tp.lat, tp.lon))}deg)`;
+      }
+    }
   }
 
   function ensureUserMarker(){
     if (!state.pos) return;
     if (!state.userMarker){
-      state.userMarker = L.marker([state.pos.lat, state.pos.lon], {icon: state.headingIcon}).addTo(state.map);
+      state.userMarker = L.marker([state.pos.lat, state.pos.lon], {icon: state.headingIcon, interactive:false, keyboard:false, zIndexOffset:600}).addTo(state.map);
     } else {
       state.userMarker.setLatLng([state.pos.lat, state.pos.lon]);
     }
-    const arrowEl = document.getElementById("userArrow");
-    if (arrowEl && state.heading !== null){
-      arrowEl.style.transform = `rotate(${state.heading}deg)`;
+    const cone = document.getElementById("userCone");
+    if (cone){
+      if (state.heading !== null){ cone.style.display = "block"; cone.style.transform = `rotate(${state.heading}deg)`; }
+      else cone.style.display = "none";
     }
+    updateNextStop();
   }
 
   /* ---------- Geolocation ---------- */
@@ -8461,6 +8561,9 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
     setText("settingsTitle", "settingsTitle");
     setText("btnAbout", "aboutSafety");
     setText("lookLabel", "lookLabel");
+    setText("textSizeLabel", "textSizeLabel");
+    setText("privacyNote", "privacyNote");
+    setText("feedbackLink", "feedbackLink");
     setText("lookClassic", "lookClassic");
     setText("lookBold", "lookBold");
     const sb = document.getElementById("btnSettings"); if (sb) sb.setAttribute("aria-label", t("settingsTitle"));
@@ -8546,6 +8649,20 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
         location.reload();
       });
     });
+
+    // Text size (A / A+ / A++): scales every rem-based size on the page
+    (function(){
+      let cur = "100";
+      try { const v = localStorage.getItem("ofg-text"); if (v === "118" || v === "136") cur = v; } catch(e){}
+      const mark = () => ["100","118","136"].forEach(v => { const b = document.getElementById("textSize" + v); if (b) b.classList.toggle("active", v === cur); });
+      mark();
+      ["100","118","136"].forEach(v => document.getElementById("textSize" + v).addEventListener("click", () => {
+        cur = v; document.documentElement.style.fontSize = v === "100" ? "" : v + "%";
+        try { localStorage.setItem("ofg-text", v); } catch(e){}
+        mark();
+        if (state.map && state.map.invalidateSize) state.map.invalidateSize();
+      }));
+    })();
 
     /* ---------- Intro / safety screen ---------- */
     const INTRO_TEXT = {"en": {"title": "Welcome", "about": "Steve's Audio Field Guide to Downtown Ottawa is a walking tour you listen to. As you stroll, the app uses your phone's location to play short stories about the statues, buildings and history around you.", "howTitle": "How to use it", "how": ["Turn on your phone's location (GPS) and choose “precise” or “high accuracy” if asked. Keep this page open while you walk.", "Start anywhere downtown and stop whenever you like. There is no set route or order.", "Choose your own path, or head for the nearest stop: the list under the map shows the stops closest to you first, with an arrow pointing the way.", "When you reach a stop, its card opens and the story plays. You can skip it, replay it, or tap any stop on the list to read or listen at any time.", "Helpful spots such as infocentres are announced briefly as you pass, and are shown in a different colour."], "safeTitle": "Please read: stay safe", "safeIntro": "You are walking in a busy downtown, so your attention belongs on your surroundings first and on the app second.", "safe": ["Stay alert at all times, especially when wearing headphones. Keep the volume low enough to hear traffic, sirens, cyclists and the people around you, or use only one earbud.", "Look up from your phone while you walk. Stop in a safe spot, out of other people's way, before reading the screen or the map.", "Watch for traffic, buses, light rail, cyclists, scooters and other pedestrians, including at crossings, driveways and bus lanes.", "Obey all signs, signals and crossing lights. Cross only at designated crossings and only when it is safe. Never step into the road to reach a stop or get a better view.", "Watch your step. Curbs, stairs, uneven pavement and wet or icy surfaces can cause trips and falls.", "Stay clear of construction zones, closures, barriers and restricted areas. The app does not know about them and may direct you toward one. Follow posted detours and the instructions of police, security and city staff.", "Respect private property and the security zones around government buildings.", "Use your own judgment. Location can be inaccurate near tall buildings, and the arrows and distances are only a guide.", "If you are with children, keep them close and supervised."], "legal": "This app is provided for information and entertainment, “as is”, without any guarantee. You use the app, and walk the tour, at your own risk, and you are responsible for your own safety and that of anyone with you. To the fullest extent the law allows, the creator is not responsible for any injury, loss or damage arising from its use.", "agree": "I have read this and I agree", "lang": "Language"}, "fr": {"title": "Bienvenue", "about": "Le Guide audio du centre-ville d'Ottawa de Steve est une visite à pied que l'on écoute. Pendant que vous marchez, l'application utilise la position de votre téléphone pour diffuser de courtes histoires sur les statues, les édifices et l'histoire qui vous entourent.", "howTitle": "Comment l'utiliser", "how": ["Activez la localisation (GPS) de votre téléphone et choisissez « précise » ou « haute précision » si on vous le demande. Gardez cette page ouverte pendant votre marche.", "Commencez n'importe où au centre-ville et arrêtez-vous quand vous voulez. Il n'y a ni parcours ni ordre imposé.", "Choisissez votre propre chemin, ou dirigez-vous vers l'arrêt le plus proche : la liste sous la carte affiche d'abord les arrêts les plus proches, avec une flèche indiquant la direction.", "Quand vous arrivez à un arrêt, sa fiche s'ouvre et l'histoire est lue. Vous pouvez l'ignorer, la réécouter ou toucher n'importe quel arrêt de la liste pour lire ou écouter en tout temps.", "Les lieux utiles, comme les centres d'information, sont annoncés brièvement à votre passage et s'affichent dans une autre couleur."], "safeTitle": "À lire : restez prudent", "safeIntro": "Vous marchez dans un centre-ville animé : votre attention doit aller d'abord à votre environnement, puis à l'application.", "safe": ["Restez vigilant en tout temps, surtout si vous portez des écouteurs. Gardez un volume assez bas pour entendre la circulation, les sirènes, les cyclistes et les gens autour de vous, ou n'utilisez qu'une seule oreillette.", "Levez les yeux de votre téléphone en marchant. Arrêtez-vous à un endroit sûr, à l'écart des autres, avant de lire l'écran ou la carte.", "Surveillez la circulation, les autobus, le train léger, les cyclistes, les trottinettes et les autres piétons, y compris aux passages, aux entrées de cour et aux voies réservées aux autobus.", "Respectez toute la signalisation, les feux et les signaux pour piétons. Traversez seulement aux passages prévus et seulement lorsque c'est sécuritaire. Ne mettez jamais le pied sur la chaussée pour atteindre un arrêt ou mieux voir.", "Surveillez où vous mettez les pieds. Les bordures, les escaliers, les surfaces inégales et les surfaces mouillées ou glacées peuvent causer des trébuchements et des chutes.", "Tenez-vous loin des chantiers, fermetures, barrières et zones d'accès restreint. L'application ne les connaît pas et pourrait vous diriger vers l'un d'eux. Suivez les détours indiqués et les consignes de la police, du personnel de sécurité et de la Ville.", "Respectez les propriétés privées et les périmètres de sécurité autour des édifices gouvernementaux.", "Fiez-vous à votre jugement. La localisation peut être imprécise près des grands édifices, et les flèches et distances ne sont qu'un guide.", "Si vous êtes avec des enfants, gardez-les près de vous et sous surveillance."], "legal": "Cette application est offerte à titre informatif et récréatif, « telle quelle », sans aucune garantie. Vous utilisez l'application et faites la visite à vos propres risques, et vous êtes responsable de votre sécurité et de celle des personnes qui vous accompagnent. Dans toute la mesure permise par la loi, le créateur n'est pas responsable des blessures, pertes ou dommages découlant de son utilisation.", "agree": "J'ai lu ce qui précède et j'accepte", "lang": "Langue"}, "es": {"title": "Bienvenido", "about": "La Guía de audio del centro de Ottawa de Steve es un recorrido a pie que se escucha. Mientras camina, la aplicación usa la ubicación de su teléfono para reproducir breves historias sobre las estatuas, los edificios y la historia que le rodean.", "howTitle": "Cómo usarla", "how": ["Active la ubicación (GPS) de su teléfono y elija «precisa» o «alta precisión» si se lo piden. Mantenga esta página abierta mientras camina.", "Comience en cualquier punto del centro y termine cuando quiera. No hay una ruta ni un orden fijos.", "Elija su propio camino o diríjase a la parada más cercana: la lista bajo el mapa muestra primero las paradas más próximas, con una flecha que indica la dirección.", "Al llegar a una parada, se abre su tarjeta y se reproduce la historia. Puede omitirla, repetirla o tocar cualquier parada de la lista para leer o escuchar en cualquier momento.", "Los lugares útiles, como los centros de información, se anuncian brevemente a su paso y se muestran en otro color."], "safeTitle": "Lea con atención: su seguridad", "safeIntro": "Camina por un centro urbano concurrido, así que su atención debe estar primero en el entorno y después en la aplicación.", "safe": ["Manténgase alerta en todo momento, sobre todo si lleva auriculares. Mantenga el volumen lo bastante bajo para oír el tráfico, las sirenas, los ciclistas y a las personas a su alrededor, o use un solo auricular.", "Levante la vista del teléfono mientras camina. Deténgase en un lugar seguro, sin estorbar a los demás, antes de mirar la pantalla o el mapa.", "Esté atento al tráfico, los autobuses, el tren ligero, los ciclistas, los patinetes y otros peatones, también en los cruces, las entradas de vehículos y los carriles de autobuses.", "Obedezca todas las señales, semáforos y luces de cruce. Cruce solo por los pasos designados y solo cuando sea seguro. Nunca pise la calzada para llegar a una parada o ver mejor.", "Mire dónde pisa. Los bordillos, las escaleras, el pavimento irregular y las superficies mojadas o heladas pueden causar tropiezos y caídas.", "Manténgase alejado de las zonas de obras, los cierres, las vallas y las áreas restringidas. La aplicación no los conoce y podría dirigirle hacia uno. Siga los desvíos señalizados y las indicaciones de la policía, el personal de seguridad y el personal municipal.", "Respete la propiedad privada y los perímetros de seguridad alrededor de los edificios gubernamentales.", "Use su propio criterio. La ubicación puede ser imprecisa cerca de edificios altos, y las flechas y distancias son solo una guía.", "Si va con niños, manténgalos cerca y bajo supervisión."], "legal": "Esta aplicación se ofrece con fines informativos y de entretenimiento, «tal cual», sin ninguna garantía. Usted utiliza la aplicación y realiza el recorrido bajo su propio riesgo, y es responsable de su seguridad y de la de quienes le acompañen. En la medida máxima que permita la ley, el creador no se responsabiliza de lesiones, pérdidas o daños derivados de su uso.", "agree": "He leído esto y acepto", "lang": "Idioma"}, "de": {"title": "Willkommen", "about": "Steves Audio-Führer durch die Innenstadt von Ottawa ist ein Spaziergang zum Zuhören. Während Sie gehen, nutzt die App den Standort Ihres Telefons, um kurze Geschichten über die Statuen, Gebäude und die Geschichte in Ihrer Umgebung abzuspielen.", "howTitle": "So funktioniert es", "how": ["Schalten Sie den Standort (GPS) Ihres Telefons ein und wählen Sie „genau“ oder „hohe Genauigkeit“, wenn Sie danach gefragt werden. Lassen Sie diese Seite beim Gehen geöffnet.", "Beginnen Sie irgendwo in der Innenstadt und hören Sie auf, wann immer Sie möchten. Es gibt keine feste Route und keine feste Reihenfolge.", "Wählen Sie Ihren eigenen Weg oder steuern Sie die nächstgelegene Station an: Die Liste unter der Karte zeigt zuerst die Stationen in Ihrer Nähe, mit einem Pfeil, der die Richtung weist.", "Wenn Sie eine Station erreichen, öffnet sich ihre Karte und die Geschichte wird abgespielt. Sie können sie überspringen, erneut anhören oder jederzeit eine Station in der Liste antippen, um zu lesen oder zuzuhören.", "Praktische Orte wie Informationszentren werden beim Vorbeigehen kurz angesagt und in einer anderen Farbe angezeigt."], "safeTitle": "Bitte lesen: Bleiben Sie sicher", "safeIntro": "Sie sind in einer belebten Innenstadt unterwegs. Ihre Aufmerksamkeit gehört zuerst Ihrer Umgebung und erst danach der App.", "safe": ["Bleiben Sie jederzeit aufmerksam, besonders mit Kopfhörern. Halten Sie die Lautstärke so niedrig, dass Sie Verkehr, Sirenen, Radfahrer und die Menschen um Sie herum hören, oder tragen Sie nur einen Ohrhörer.", "Schauen Sie beim Gehen vom Telefon auf. Bleiben Sie an einer sicheren Stelle stehen, ohne andere zu behindern, bevor Sie auf den Bildschirm oder die Karte schauen.", "Achten Sie auf Autos, Busse, die Stadtbahn, Radfahrer, Roller und andere Fußgänger, auch an Übergängen, Einfahrten und Busspuren.", "Befolgen Sie alle Schilder, Signale und Fußgängerampeln. Überqueren Sie Straßen nur an dafür vorgesehenen Übergängen und nur, wenn es sicher ist. Treten Sie nie auf die Fahrbahn, um eine Station zu erreichen oder besser zu sehen.", "Achten Sie auf Ihre Schritte. Bordsteine, Treppen, unebenes Pflaster sowie nasse oder vereiste Flächen können zu Stolpern und Stürzen führen.", "Halten Sie Abstand zu Baustellen, Sperrungen, Absperrungen und Sperrbereichen. Die App kennt sie nicht und kann Sie auf eine zuführen. Folgen Sie ausgeschilderten Umleitungen und den Anweisungen von Polizei, Sicherheitspersonal und Stadtmitarbeitern.", "Respektieren Sie Privatgrundstücke und die Sicherheitszonen rund um Regierungsgebäude.", "Verlassen Sie sich auf Ihr eigenes Urteil. Der Standort kann in der Nähe hoher Gebäude ungenau sein, und Pfeile und Entfernungen sind nur eine Orientierungshilfe.", "Wenn Sie mit Kindern unterwegs sind, behalten Sie sie in Ihrer Nähe und beaufsichtigen Sie sie."], "legal": "Diese App wird zur Information und Unterhaltung „wie besehen“ und ohne jede Gewähr bereitgestellt. Sie nutzen die App und gehen den Rundgang auf eigenes Risiko und sind für Ihre eigene Sicherheit und die Ihrer Begleiter verantwortlich. Soweit gesetzlich zulässig, haftet der Urheber nicht für Verletzungen, Verluste oder Schäden, die aus der Nutzung entstehen.", "agree": "Ich habe dies gelesen und stimme zu", "lang": "Sprache"}, "pt": {"title": "Bem-vindo", "about": "O Guia de Áudio do Centro de Ottawa do Steve é um passeio a pé que se ouve. Enquanto você caminha, o aplicativo usa a localização do seu telefone para reproduzir histórias curtas sobre as estátuas, os edifícios e a história ao seu redor.", "howTitle": "Como usar", "how": ["Ative a localização (GPS) do seu telefone e escolha “precisa” ou “alta precisão” se solicitado. Mantenha esta página aberta enquanto caminha.", "Comece em qualquer ponto do centro e pare quando quiser. Não há rota nem ordem fixas.", "Escolha o seu próprio caminho ou siga para a parada mais próxima: a lista abaixo do mapa mostra primeiro as paradas mais próximas, com uma seta indicando a direção.", "Ao chegar a uma parada, o cartão dela se abre e a história é reproduzida. Você pode pulá-la, ouvi-la de novo ou tocar em qualquer parada da lista para ler ou ouvir a qualquer momento.", "Locais úteis, como centros de informação, são anunciados rapidamente quando você passa e aparecem em outra cor."], "safeTitle": "Leia com atenção: mantenha-se seguro", "safeIntro": "Você está caminhando num centro movimentado; sua atenção deve estar primeiro no ambiente ao redor e depois no aplicativo.", "safe": ["Mantenha-se alerta o tempo todo, principalmente se estiver de fones de ouvido. Deixe o volume baixo o bastante para ouvir o trânsito, as sirenes, os ciclistas e as pessoas ao redor, ou use apenas um fone.", "Tire os olhos do telefone enquanto caminha. Pare em um lugar seguro, fora do caminho dos outros, antes de olhar a tela ou o mapa.", "Fique atento a carros, ônibus, trem leve, ciclistas, patinetes e outros pedestres, inclusive em travessias, entradas de garagem e faixas de ônibus.", "Obedeça a todas as placas, sinais e semáforos de pedestres. Atravesse somente nas faixas apropriadas e somente quando for seguro. Nunca pise na rua para chegar a uma parada ou ver melhor.", "Cuidado onde pisa. Meios-fios, escadas, calçadas irregulares e superfícies molhadas ou com gelo podem causar tropeços e quedas.", "Fique longe de obras, bloqueios, barreiras e áreas restritas. O aplicativo não os conhece e pode direcionar você a um deles. Siga os desvios sinalizados e as instruções da polícia, da segurança e dos funcionários da cidade.", "Respeite propriedades privadas e os perímetros de segurança ao redor de edifícios do governo.", "Use o seu próprio discernimento. A localização pode ser imprecisa perto de prédios altos, e as setas e distâncias são apenas uma referência.", "Se estiver com crianças, mantenha-as por perto e sob supervisão."], "legal": "Este aplicativo é oferecido para informação e entretenimento, “no estado em que se encontra”, sem qualquer garantia. Você usa o aplicativo e faz o passeio por sua conta e risco, sendo responsável pela sua segurança e pela de quem o acompanha. Na máxima extensão permitida por lei, o criador não se responsabiliza por lesões, perdas ou danos decorrentes do uso.", "agree": "Li e concordo", "lang": "Idioma"}, "zh": {"title": "欢迎", "about": "《Steve的渥太华市中心音频指南》是一场用耳朵聆听的步行游览。您边走边听,应用会根据手机的位置,播放关于周围雕像、建筑和历史的简短故事。", "howTitle": "使用方法", "how": ["打开手机的定位(GPS);如果系统询问,请选择“精确位置”或“高精度”。步行时请保持本页面打开。", "可从市中心任何地方开始,想停就停。没有固定路线或顺序。", "您可以自选路线,也可以前往最近的站点:地图下方的列表会优先显示离您最近的站点,并用箭头指示方向。", "到达某个站点时,它的卡片会打开并播放故事。您可以跳过、重播,也可以随时点按列表中的任何站点来阅读或收听。", "信息中心等实用地点会在您经过时简短播报,并以另一种颜色显示。"], "safeTitle": "请阅读:注意安全", "safeIntro": "您正行走在繁忙的市中心,请先留意周围环境,其次才是应用。", "safe": ["请始终保持警觉,戴耳机时尤其如此。音量应低到仍能听见车流、警笛、骑行者和周围的人声,或只戴一只耳机。", "走路时请抬头,不要一直盯着手机。查看屏幕或地图前,请先在不妨碍他人的安全位置停下。", "请留意车辆、公交车、轻轨、骑行者、滑板车和其他行人,包括在路口、车道出入口和公交专用道附近。", "请遵守所有标志、信号和人行横道灯。只在指定的人行横道且确认安全时过马路。切勿为了到达站点或获得更好的视野而踏上车行道。", "请留意脚下。路缘、台阶、不平整的路面以及潮湿或结冰的地面都可能造成绊倒和摔伤。", "请远离施工区、封闭路段、围栏和禁入区域。应用并不知道这些情况,可能会把您引向其中。请遵循指示牌上的绕行路线,以及警察、保安和市政人员的指示。", "请尊重私人产权,以及政府建筑周围的安保区域。", "请自行判断。高楼附近定位可能不准确,箭头和距离仅供参考。", "如果带着孩子,请让他们留在身边并加以看护。"], "legal": "本应用仅供信息和娱乐之用,按“现状”提供,不作任何保证。您使用本应用和步行游览的风险由您自行承担,您须对自己及同行者的安全负责。在法律允许的最大范围内,创作者对因使用本应用而产生的任何伤害、损失或损坏不承担责任。", "agree": "我已阅读并同意", "lang": "语言"}};
@@ -8703,7 +8820,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
       } catch(e){}
     }, {once:true});
     // Dwell checks need to run even when GPS reports no new fix (visitor standing still).
-    setInterval(() => { if (state.pos){ checkGeofences(); checkHelpers(); checkGuide(); } }, 1000);
+    setInterval(() => { if (state.pos){ checkGeofences(); checkHelpers(); checkGuide(); updateNextStop(); } }, 1000);
     applyUILanguage();
     renderStopList();
     startGeolocation();

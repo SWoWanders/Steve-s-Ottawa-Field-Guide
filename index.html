@@ -803,7 +803,7 @@
         <button class="ghost" id="btnAbout">About &amp; safety</button>
       </div>
       <p class="privacy-note" id="privacyNote">Privacy: your location and compass direction stay on your phone. The app never sends them anywhere, and there are no accounts, ads or tracking. Maps and photos load from the web like any web page.</p>
-      <a class="feedback-link" id="feedbackLink" href="https://github.com/SWoWanders/Steve-s-Ottawa-Field-Guide/issues/new" target="_blank" rel="noopener">Send feedback or report a mistake</a>
+      <a class="feedback-link" id="feedbackLink" href="mailto:swowanders@gmail.com?subject=Ottawa%20Field%20Guide%20feedback">Send feedback or report a mistake</a>
     </div>
   </div>
 </div>
@@ -4662,6 +4662,22 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
       "pt": "Enviar feedback ou relatar um erro",
       "zh": "发送反馈或报告错误"
     },
+    "bgNotification": {
+      "en": "Listening for the next stop on your tour",
+      "fr": "À l'écoute du prochain arrêt de votre visite",
+      "es": "Atento a la siguiente parada de tu recorrido",
+      "de": "Wartet auf die nächste Station Ihrer Tour",
+      "pt": "Aguardando a próxima parada do seu passeio",
+      "zh": "正在等待您导览的下一个地点"
+    },
+    "bgSettingsPrompt": {
+      "en": "Location is turned off for this app. Open settings to allow it? Choose \"Allow all the time\" or \"While using the app\".",
+      "fr": "La localisation est désactivée pour cette application. Ouvrir les paramètres pour l'autoriser ? Choisissez « Toujours autoriser » ou « Pendant l'utilisation de l'application ».",
+      "es": "La ubicación está desactivada para esta aplicación. ¿Abrir los ajustes para permitirla? Elige «Permitir siempre» o «Mientras se usa la aplicación».",
+      "de": "Der Standort ist für diese App ausgeschaltet. Einstellungen öffnen, um ihn zu erlauben? Wählen Sie „Immer zulassen“ oder „Nur bei Nutzung der App“.",
+      "pt": "A localização está desativada para este aplicativo. Abrir as configurações para permitir? Escolha \"Permitir o tempo todo\" ou \"Durante o uso do aplicativo\".",
+      "zh": "此应用的位置权限已关闭。要打开设置并允许吗?请选择“始终允许”或“仅在使用应用时允许”。"
+    },
     "lookLabel": {
       "en": "Look",
       "fr": "Apparence",
@@ -7568,7 +7584,46 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
   }
 
   /* ---------- Geolocation ---------- */
+  /* In the Android app (Capacitor) location comes from a native watcher that keeps running with the screen
+     off, and narration is spoken by the phone's own text-to-speech. In a normal browser neither exists and
+     the web versions below are used. If a native piece is missing or fails, we fall back to the web one. */
+  const IS_APP = (function(){ try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch(e){ return false; } })();
+  const NATIVE_BG  = IS_APP ? (function(){ try { return Capacitor.registerPlugin("BackgroundGeolocation"); } catch(e){ return null; } })() : null;
+  const NATIVE_TTS = IS_APP ? (function(){ try { return Capacitor.registerPlugin("TextToSpeech"); } catch(e){ return null; } })() : null;
+
   function startGeolocation(){
+    if (NATIVE_BG){
+      let gotAny = false;
+      try {
+        NATIVE_BG.addWatcher({
+          backgroundTitle: t("appTitle"),
+          backgroundMessage: t("bgNotification"),
+          requestPermissions: true,
+          stale: false,
+          distanceFilter: 3
+        }, (loc, err) => {
+          if (err){
+            setDot("dotGps","warn");
+            if (err.code === "NOT_AUTHORIZED"){
+              setGpsStatus("gpsPermissionDenied");
+              try { if (window.confirm(t("bgSettingsPrompt"))) NATIVE_BG.openSettings(); } catch(e){}
+            } else setGpsStatus("gpsUnavailable");
+            return;
+          }
+          if (!loc || state.testMode) return;
+          gotAny = true;
+          state.pos = {lat: loc.latitude, lon: loc.longitude, acc: loc.accuracy};
+          setDot("dotGps","ok"); setGpsStatus("gpsLocked", {m: Math.round(loc.accuracy)});
+          onPositionUpdate();
+        }).then(id => { state.bgWatcherId = id; })
+          .catch(() => { if (!gotAny) startWebGeolocation(); });
+        return;
+      } catch(e){ /* fall through to the web version */ }
+    }
+    startWebGeolocation();
+  }
+
+  function startWebGeolocation(){
     if (!("geolocation" in navigator)){
       setDot("dotGps","warn"); setGpsStatus("gpsNotSupported");
       toast(t("geoNotSupportedToast"));
@@ -8485,6 +8540,21 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
       updatePlaybackButtons();
       checkGeofences();
     };
+    if (NATIVE_TTS && !state.nativeTtsFailed){
+      // Phone's own voice: keeps talking with the screen off. Same status updates as the web voice.
+      try {
+        utter.onstart();
+        const opts = {text: utter.text, rate: 0.98, pitch: 1.0, volume: 1.0, queueStrategy: 0};
+        if (lang) opts.lang = lang;
+        NATIVE_TTS.speak(opts).then(() => { if (myId === state.utterId) utter.onend(); })
+          .catch(() => {
+            if (myId !== state.utterId) return;
+            state.nativeTtsFailed = true; state.speaking = false;
+            window.speechSynthesis.speak(utter);        // fall back to the web voice
+          });
+        return;
+      } catch(e){ state.nativeTtsFailed = true; }
+    }
     window.speechSynthesis.speak(utter);
   }
   // silent = internal restart/close: don't mark the narration as finished or look for the next card.
@@ -8492,6 +8562,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
     state.utterId++;
     state.welcomePlaying = false;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (NATIVE_TTS && !state.nativeTtsFailed){ try { NATIVE_TTS.stop().catch(() => {}); } catch(e){} }
     state.speaking = false;
     updatePlaybackButtons();
     if (silent === true) return;

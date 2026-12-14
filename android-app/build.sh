@@ -38,7 +38,7 @@ if [ -f inject.html ]; then
 fi
 
 echo "==> Installing Capacitor"
-npm install --no-audit --no-fund
+npm install --no-audit --no-fund --legacy-peer-deps
 
 echo "==> Creating Android project"
 rm -rf android
@@ -56,6 +56,22 @@ if [ -f permissions.txt ]; then
     grep -q "\"$perm\"" "$M" || sed -i "s#</manifest>#    <uses-permission android:name=\"$perm\" />\n</manifest>#" "$M"
   done < permissions.txt
   grep uses-permission "$M"
+fi
+
+# Background location: make sure the plugin's foreground service is declared in the app manifest.
+BGDIR=node_modules/@capacitor-community/background-geolocation/android/src/main
+if [ -d "$BGDIR" ]; then
+  echo "==> Background location plugin found"
+  M=android/app/src/main/AndroidManifest.xml
+  if ! grep -q "BackgroundGeolocationService" "$BGDIR/AndroidManifest.xml" 2>/dev/null && ! grep -q "BackgroundGeolocationService" "$M"; then
+    SVC="$(grep -rl 'class BackgroundGeolocationService' "$BGDIR/java" | head -1)"
+    if [ -n "$SVC" ]; then
+      FQCN="$(echo "${SVC#$BGDIR/java/}" | sed 's#\.java$##; s#/#.#g')"
+      echo "Declaring service $FQCN"
+      sed -i "s#</application>#    <service android:name=\"$FQCN\" android:enabled=\"true\" android:exported=\"false\" android:foregroundServiceType=\"location\" />\n    </application>#" "$M"
+    fi
+  fi
+  grep -n "service" "$M" || true
 fi
 
 echo "==> App icons"

@@ -4,7 +4,9 @@
   "description": "Capacitor Android wrapper for this web app. See android-app/README.md.",
   "dependencies": {
     "@capacitor/android": "latest",
-    "@capacitor/core": "latest"
+    "@capacitor/core": "latest",
+    "@capacitor-community/background-geolocation": "latest",
+    "@capacitor-community/text-to-speech": "latest"
   },
   "devDependencies": {
     "@capacitor/cli": "latest"

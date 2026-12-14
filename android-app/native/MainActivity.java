@@ -46,6 +46,29 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    // Keep the page running (and receiving location and speech updates) when the screen is off or the app
+    // is in the background. The foreground service started by the location plugin keeps the app alive.
+    @Override
+    public void onPause() {
+        super.onPause();
+        keepPageRunning();
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        keepPageRunning();
+    }
+
+    private void keepPageRunning() {
+        try {
+            if (bridge != null && bridge.getWebView() != null) {
+                bridge.getWebView().onResume();
+                bridge.getWebView().resumeTimers();
+            }
+        } catch (Exception ignored) { }
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);

@@ -675,11 +675,6 @@
 </header>
 
 <div id="map"></div>
-<div id="pickBanner" class="pick-banner">
-  <span id="pickBannerText">Tap the map to place the point.</span>
-  <button id="btnCancelPick" class="ghost">Cancel</button>
-</div>
-
 <main>
   <details class="capture-tips" id="userTips">
     <summary id="tipsTitle">TIPS FOR BEST RESULTS</summary>
@@ -748,64 +743,6 @@
         <div class="overlay-controls" style="margin-top:12px;">
           <button class="ghost" id="btnChooseOther">Choose a different destination</button>
         </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div id="captureModal">
-  <div class="overlay-inner">
-    <button class="close-x" id="closeCapture">&times;</button>
-    <div class="overlay-body">
-      <div id="captureModeTag" class="mode-tag"></div>
-      <h2 id="captureTitle">Record this spot</h2>
-      <p class="empty-note" id="captureIntro">Stand where the trigger should fire, and face the direction you want people to look. This grabs your exact position and heading right now.</p>
-
-      <div id="fixMethodChooser" style="display:none; margin:14px 0 4px;">
-        <p class="empty-note" style="margin-bottom:10px;" id="fixChooserQuestionText">How would you like to fix this one?</p>
-        <div class="overlay-controls">
-          <button class="primary" id="btnFixByGps">📍 Stand here and use GPS</button>
-          <button class="ghost" id="btnFixByMap">🗺️ Pick the exact spot on the map</button>
-        </div>
-      </div>
-
-      <div id="captureFormBody">
-      <div class="capture-readout mono" id="captureReadout">Waiting for a fix…</div>
-
-      <div id="capturePointField">
-        <label class="capture-label" for="capturePointNumber" id="pointNumberFieldLabel">Point #</label>
-        <input type="number" id="capturePointNumber" min="1" step="1" value="1">
-        <p class="empty-note" id="pointNumberHelpText" style="margin-top:6px;">1 = a single point. 2 = a line between two points. 3+ = corners of an area, closing back to point 1.</p>
-        <p class="empty-note" id="pointNumberExistingHint" style="margin-top:4px; display:none;"></p>
-      </div>
-
-      <div id="captureGeofenceField">
-        <label class="capture-label" id="geofenceToggleLabel">Geofencing</label>
-        <label class="toggle-row">
-          <input type="checkbox" id="captureConnectPoints" checked>
-          <span id="geofenceToggleStateText">On — this point connects to the others into a line or area</span>
-        </label>
-        <p class="empty-note" id="geofenceToggleHelpText" style="margin-top:6px;">Turn geofencing off to keep this POI's points separate — each one triggers on its own instead of forming a shape.</p>
-      </div>
-
-      <div id="captureNameField">
-        <label class="capture-label" for="captureName" id="nameThisSpotLabel">Name this spot</label>
-        <input type="text" id="captureName" placeholder="e.g. Alexandra Bridge lookout">
-      </div>
-
-      <div id="captureFacingField" style="display:none;">
-        <label class="capture-label" for="captureFacing" id="facingFieldLabel">Facing (optional — bearing in degrees, 0–359)</label>
-        <input type="number" id="captureFacing" min="0" max="359" placeholder="e.g. 270">
-      </div>
-
-      <label class="capture-label" for="captureNotes" id="captureNotesLabel">What's in view, facing this way?</label>
-      <textarea id="captureNotes" rows="5" placeholder="Describe what's here and any history you know — I'll turn it into narration."></textarea>
-
-      <div class="overlay-controls">
-        <button class="primary" id="btnCopyCapture">Copy details</button>
-        <button class="ghost" id="btnRefreshCapture">Refresh fix</button>
-      </div>
-      <p class="empty-note" id="captureFooter">Paste this into our chat and I'll add it as a real stop.</p>
       </div>
     </div>
   </div>
@@ -7461,50 +7398,6 @@
       iconSize:[26,26], iconAnchor:[13,13]
     });
 
-    state.map.on("click", (e) => {
-      if (state.pickMode){
-        handlePoiPick(e.latlng.lat, e.latlng.lng);
-        return;
-      }
-    });
-  }
-
-  /* ---------- Add point of interest / fix-by-map: pick a spot on the map ----------
-     One shared "armed" state, always shown via a persistent banner (never just a
-     toast that can vanish) so it's unambiguous which stop, if any, a map tap will
-     correct — and cancelling always fully clears it rather than silently re-arming
-     as a different kind of pick. */
-  function armPick(fixTarget){
-    state.pickMode = true;
-    state.pickFixTarget = fixTarget || null;
-    
-    const banner = document.getElementById("pickBanner");
-    const text = document.getElementById("pickBannerText");
-    text.textContent = fixTarget
-      ? t("pickBannerFix", {name: localized(fixTarget, "name")})
-      : t("pickBannerNew");
-    banner.classList.add("open");
-  }
-  function cancelPickMode(silent){
-    state.pickMode = false;
-    state.pickFixTarget = null;
-    
-    document.getElementById("pickBanner").classList.remove("open");
-    if (!silent) toast(t("cancelledToast"));
-  }
-  function handlePoiPick(lat, lon){
-    const fixTarget = state.pickFixTarget;
-    cancelPickMode(true);
-    if (state.pickMarker){ state.map.removeLayer(state.pickMarker); }
-    state.pickMarker = L.circleMarker([lat, lon], {
-      radius:8, weight:2, color:PAL.userEdge, fillColor:PAL.userFill, fillOpacity:0.9
-    }).addTo(state.map);
-    state.manualPick = {lat: lat, lon: lon};
-    if (fixTarget){
-      openCapture(fixTarget, {method:"map"});
-    } else {
-      openCapture(null, {manual:true});
-    }
   }
 
   function ensureUserMarker(){
@@ -7533,7 +7426,6 @@
         state.pos = {lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy};
         setDot("dotGps","ok"); setGpsStatus("gpsLocked", {m: Math.round(p.coords.accuracy)});
         onPositionUpdate();
-        if (document.getElementById("captureModal").classList.contains("open")) refreshCaptureReadout();
       },
       (err) => {
         setDot("dotGps","warn");
@@ -8453,214 +8345,6 @@
     checkGeofences();
   }
 
-  /* ---------- Field capture: record a new stop, or fix an existing one ---------- */
-  function openCapture(existingLoc, opts){
-    opts = opts || {};
-    state.captureTarget = existingLoc || null;
-    if (!existingLoc && !opts.manual){
-      // Recording via GPS ("Record this spot") — any leftover map pick no longer applies.
-      state.manualPick = null;
-      if (state.pickMarker){ state.map.removeLayer(state.pickMarker); state.pickMarker = null; }
-      if (state.pickMode) cancelPickMode(true);
-    }
-
-    const nameField = document.getElementById("captureNameField");
-    const facingField = document.getElementById("captureFacingField");
-    const title = document.getElementById("captureTitle");
-    const intro = document.getElementById("captureIntro");
-    const notesLabel = document.getElementById("captureNotesLabel");
-    const footer = document.getElementById("captureFooter");
-    const chooser = document.getElementById("fixMethodChooser");
-    const formBody = document.getElementById("captureFormBody");
-    const modeTag = document.getElementById("captureModeTag");
-
-    if (existingLoc && !opts.method){
-      // Fixing a stop, method not chosen yet — ask GPS vs. map-pick before showing the form.
-      modeTag.textContent = t("modeTagFixing", {name: localized(existingLoc, "name")});
-      modeTag.className = "mode-tag mode-fix";
-      title.textContent = t("fixLocationTitle", {name: localized(existingLoc, "name")});
-      intro.textContent = "";
-      chooser.style.display = "";
-      formBody.style.display = "none";
-      document.getElementById("captureModal").classList.add("open");
-      window.scrollTo(0,0);
-      return;
-    }
-    chooser.style.display = "none";
-    formBody.style.display = "";
-
-    if (existingLoc){
-      modeTag.textContent = t("modeTagFixingExisting") + (opts.method === "map" ? t("modeTagPickedOnMap") : t("modeTagGps"));
-      modeTag.className = "mode-tag mode-fix";
-      title.textContent = t("fixLocationTitle", {name: localized(existingLoc, "name")});
-      intro.textContent = opts.method === "map" ? t("fixIntroMap") : t("fixIntroGps");
-      nameField.style.display = "none";
-      facingField.style.display = opts.method === "map" ? "" : "none";
-      notesLabel.textContent = t("notesLabelFix");
-      document.getElementById("captureNotes").placeholder = t("notesPlaceholderFix");
-      footer.textContent = t("footerFix");
-    } else if (opts.manual){
-      modeTag.textContent = t("modeTagNewPointMap");
-      modeTag.className = "mode-tag mode-new";
-      title.textContent = t("addPoiTitle");
-      intro.textContent = t("addPoiIntro");
-      nameField.style.display = "";
-      facingField.style.display = "";
-      notesLabel.textContent = t("notesLabelAddPoi");
-      document.getElementById("captureNotes").placeholder = t("notesPlaceholderNew");
-      footer.textContent = t("footerNew");
-    } else {
-      modeTag.textContent = t("modeTagNewPointGps");
-      modeTag.className = "mode-tag mode-new";
-      title.textContent = t("recordSpotTitle");
-      intro.textContent = t("recordSpotIntro");
-      nameField.style.display = "";
-      facingField.style.display = "none";
-      notesLabel.textContent = t("notesLabelNew");
-      document.getElementById("captureNotes").placeholder = t("notesPlaceholderNew");
-      footer.textContent = t("footerNew");
-    }
-
-    document.getElementById("captureName").value = "";
-    document.getElementById("captureFacing").value = "";
-    document.getElementById("captureNotes").value = "";
-    const pointInput = document.getElementById("capturePointNumber");
-    const existingHint = document.getElementById("pointNumberExistingHint");
-    if (existingLoc){
-      // Default to "the next point" — the common field action is extending
-      // a shape — but this stays freely editable down to 1..N to move an
-      // existing point instead.
-      const count = existingLoc.points ? existingLoc.points.length : 1;
-      pointInput.value = String(count + 1);
-      existingHint.style.display = "";
-      existingHint.textContent = t("pointNumberExistingHint", {name: localized(existingLoc, "name"), count: count});
-      // Reflect this POI's own current connected/disconnected setting rather
-      // than always resetting to "on" — editing one of its points shouldn't
-      // silently flip how the others relate to it.
-      document.getElementById("captureConnectPoints").checked = existingLoc.connectPoints !== false;
-    } else {
-      pointInput.value = "1";
-      existingHint.style.display = "none";
-      document.getElementById("captureConnectPoints").checked = true;
-    }
-    updateGeofenceToggleText();
-    refreshCaptureReadout();
-    document.getElementById("captureModal").classList.add("open");
-    window.scrollTo(0,0);
-  }
-  function chooseFixMethod(loc, method){
-    if (method === "gps"){
-      openCapture(loc, {method:"gps"});
-    } else {
-      document.getElementById("captureModal").classList.remove("open");
-      document.getElementById("overlay").classList.remove("open"); // the stop-detail screen sits underneath the chooser — close it too so the map shows
-      stopSpeaking();
-      state.activeStop = null;
-      armPick(loc);
-    }
-  }
-  function closeCapture(){
-    document.getElementById("captureModal").classList.remove("open");
-    state.captureTarget = null;
-    state.manualPick = null;
-    state.pickFixTarget = null;
-    if (state.pickMarker){ state.map.removeLayer(state.pickMarker); state.pickMarker = null; }
-  }
-  function updateGeofenceToggleText(){
-    const on = document.getElementById("captureConnectPoints").checked;
-    document.getElementById("geofenceToggleStateText").textContent = on ? t("geofenceToggleOn") : t("geofenceToggleOff");
-  }
-  function refreshCaptureReadout(){
-    const el = document.getElementById("captureReadout");
-    if (state.manualPick){
-      const lat = state.manualPick.lat.toFixed(6);
-      const lon = state.manualPick.lon.toFixed(6);
-      el.textContent = `lat ${lat}, lon ${lon}\n(picked on map — zoom in and place again for more precision)`;
-      return;
-    }
-    if (!state.pos){
-      el.textContent = "No position fix yet — enable GPS, or use test mode and tap the map first.";
-      return;
-    }
-    const lat = state.pos.lat.toFixed(6);
-    const lon = state.pos.lon.toFixed(6);
-    const headingText = state.heading !== null
-      ? Math.round(state.heading) + "° " + compass8(state.heading)
-      : "not available (compass not enabled)";
-    el.textContent = `lat ${lat}, lon ${lon}\nfacing ${headingText}${state.testMode ? "\n(simulated position)" : ""}`;
-    if (!state.testMode && typeof state.pos.acc === "number"){
-      const a = Math.round(state.pos.acc);
-      const span = document.createElement("span");
-      span.className = a <= 5 ? "acc-good" : a <= 10 ? "acc-ok" : "acc-bad";
-      span.textContent = "\naccuracy ±" + a + " m — " + (a <= 5 ? "excellent" : a <= 10 ? "good enough" : "too rough, wait or move to open sky");
-      el.appendChild(span);
-    }
-  }
-  async function copyCaptureDetails(){
-    const usingManualPick = !!state.manualPick;
-    if (!state.pos && !usingManualPick){
-      toast(t("noPositionRecordToast"));
-      return;
-    }
-    const notes = document.getElementById("captureNotes").value.trim();
-    let bearingLine;
-    if (usingManualPick){
-      const typed = document.getElementById("captureFacing").value.trim();
-      bearingLine = typed !== ""
-        ? `best-view facing bearing: ${typed}° (${compass8(Number(typed))})`
-        : `best-view facing bearing: not specified (picked on map, not by standing there)`;
-    } else {
-      const headingText = state.heading !== null ? Math.round(state.heading) : null;
-      bearingLine = headingText !== null ? `best-view facing bearing: ${headingText}° (${compass8(headingText)})` : `best-view facing bearing: not captured`;
-    }
-    const lat = usingManualPick ? state.manualPick.lat : state.pos.lat;
-    const lon = usingManualPick ? state.manualPick.lon : state.pos.lon;
-    const pointNumber = Math.max(1, parseInt(document.getElementById("capturePointNumber").value, 10) || 1);
-    const geofencingLine = `geofencing: ${document.getElementById("captureConnectPoints").checked ? "connected (points form a line/area)" : "disconnected (each point triggers separately)"}`;
-    let text;
-
-    if (state.captureTarget){
-      const loc = state.captureTarget;
-      text = [
-        `Correct location: ${loc.name} (id: ${loc.id})`,
-        `point number: ${pointNumber}`,
-        geofencingLine,
-        `corrected lat: ${lat.toFixed(6)}`,
-        `corrected lon: ${lon.toFixed(6)}`,
-        bearingLine,
-        `keep existing description and photo`,
-        notes ? `what changed: ${notes}` : `what changed: nothing noted — description still fits`
-      ].join("\n");
-    } else {
-      const name = document.getElementById("captureName").value.trim() || "(unnamed spot)";
-      text = [
-        `New stop: ${name}`,
-        `point number: ${pointNumber}`,
-        geofencingLine,
-        `lat: ${lat.toFixed(6)}`,
-        `lon: ${lon.toFixed(6)}`,
-        bearingLine,
-        usingManualPick ? `source: selected on map` : `source: recorded standing on site`,
-        `what's in view: ${notes || "(no notes yet)"}`
-      ].join("\n");
-    }
-
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText){
-        await navigator.clipboard.writeText(text);
-      } else {
-        const ta = document.createElement("textarea");
-        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta); ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-      }
-      toast(state.captureTarget ? t("copiedFixToast") : t("copiedNewToast"));
-    } catch(e){
-      toast(t("copyFailedToast"));
-    }
-  }
-
   /* ---------- Wake Lock ---------- */
   async function toggleWakeLock(){
     const btn = document.getElementById("btnWake");
@@ -8747,21 +8431,6 @@
     setText("whereToNextLabel", "whereToNext");
     setText("walkingDisclaimerText", "walkingDisclaimer");
     setText("btnChooseOther", "chooseDifferentDestination");
-    setText("btnCancelPick", "cancel");
-    setText("fixChooserQuestionText", "fixChooserQuestion");
-    setText("btnFixByGps", "fixByGps");
-    setText("btnFixByMap", "fixByMap");
-    setText("nameThisSpotLabel", "nameThisSpot");
-    setText("pointNumberFieldLabel", "pointNumberLabel");
-    setText("pointNumberHelpText", "pointNumberHelpText");
-    setText("geofenceToggleLabel", "geofenceToggleLabel");
-    setText("geofenceToggleHelpText", "geofenceToggleHelpText");
-    updateGeofenceToggleText();
-    setText("facingFieldLabel", "facingLabel");
-    setText("btnCopyCapture", "copyDetails");
-    setText("btnRefreshCapture", "refreshFix");
-    setPlaceholder("captureName", "nameThisSpotPlaceholder");
-    setPlaceholder("captureFacing", "facingPlaceholder");
 
     // btnWake's label depends on wake-lock state, not just language — only
     // touch it here if no lock is currently held (otherwise leave the active
@@ -8770,18 +8439,6 @@
     const wakeBtn = document.getElementById("btnWake");
     if (wakeBtn && !state.wakeLock) wakeBtn.textContent = t("awakeInitial");
 
-    // If a pick is currently armed, refresh that banner's text too.
-    if (state.pickMode){
-      const bannerText = document.getElementById("pickBannerText");
-      if (bannerText){
-        bannerText.textContent = state.pickFixTarget
-          ? t("pickBannerFix", {name: localized(state.pickFixTarget, "name")})
-          : t("pickBannerNew");
-      }
-    } else {
-      const bannerText = document.getElementById("pickBannerText");
-      if (bannerText) bannerText.textContent = t("pickBannerDefault");
-    }
   }
 
   function wireUI(){
@@ -8925,13 +8582,6 @@
     });
 
     document.getElementById("btnWake").addEventListener("click", toggleWakeLock);
-    document.getElementById("btnCancelPick").addEventListener("click", () => cancelPickMode());
-    document.getElementById("closeCapture").addEventListener("click", closeCapture);
-    document.getElementById("btnFixByGps").addEventListener("click", () => chooseFixMethod(state.captureTarget, "gps"));
-    document.getElementById("btnFixByMap").addEventListener("click", () => chooseFixMethod(state.captureTarget, "map"));
-    document.getElementById("btnRefreshCapture").addEventListener("click", refreshCaptureReadout);
-    document.getElementById("btnCopyCapture").addEventListener("click", copyCaptureDetails);
-    document.getElementById("captureConnectPoints").addEventListener("change", updateGeofenceToggleText);
     document.getElementById("closeOverlay").addEventListener("click", closeStop);
     document.getElementById("btnAddSnapshot").addEventListener("click", () => {
       document.getElementById("snapshotInput").click();

@@ -8387,6 +8387,9 @@
       prev = t;
       t = t.replace(/(\b[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+(?: [A-Z](?=[ .]))* )([A-Z])\.(?=\s+[A-ZÀ-Ý])/g, "$1$2");
     } while (t !== prev);
+    // A lone initial that starts a name, even at the start of a sentence: "York. D. Everett Waid" -> "D Everett Waid"
+    // (needs two capitalized words after it; skipped after labels like "Tower C. Rideau Street")
+    t = t.replace(/(?<!\b(?:Tower|Exit|Building|Plan|Level|Gate|Block|Wing|Phase|Route|Zone|Platform|Lot|Court|Stop|Bay|Door|Entrance)\s)\b([A-Z])\.(?=\s+[A-ZÀ-Ý][a-zà-ÿ'’-]+\s+[A-ZÀ-Ý])/g, "$1");
     // "St. Andrew's" -> Saint; any other "St." (a street) -> Street
     t = t.replace(/\bSt\.(?=\s+[A-ZÀ-Ý0-9])/g, "Saint").replace(/\bSt\./g, "Street");
     const dr = {en:"Doctor", fr:"docteur", es:"doctor", de:"Doktor", pt:"doutor", zh:"Dr"};

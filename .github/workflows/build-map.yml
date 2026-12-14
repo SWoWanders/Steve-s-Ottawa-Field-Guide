@@ -1,0 +1,76 @@
+name: Build downtown Ottawa map (one-time, run by hand)
+
+# Cuts a small piece of the free Protomaps world map (OpenStreetMap data) down to downtown
+# Ottawa and saves it in this repo as maps/ottawa.pmtiles. It also saves a copy of the
+# protomaps-leaflet drawing plugin as vendor/protomaps-leaflet.js so the app does not depend
+# on a CDN. Everything here is free. Run it from the Actions tab ("Run workflow") whenever
+# you want a fresh map. Nothing else triggers it.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-map:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the pmtiles tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/pmt
+          gh release download -R protomaps/go-pmtiles -p '*Linux_x86_64.tar.gz' -D /tmp/pmt
+          tar -xzf /tmp/pmt/*Linux_x86_64.tar.gz -C /tmp/pmt
+          /tmp/pmt/pmtiles version || true
+
+      - name: Cut out downtown Ottawa from the newest daily Protomaps build
+        run: |
+          mkdir -p maps
+          # Bounding box: west,south,east,north (stops are ~45.413-45.432 N, 75.681-75.708 W)
+          BBOX="-75.735,45.400,-75.660,45.445"
+          OK=0
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            D=$(date -u -d "-$i day" +%Y%m%d)
+            URL="https://build.protomaps.com/$D.pmtiles"
+            echo "Trying $URL"
+            if /tmp/pmt/pmtiles show "$URL" > /dev/null 2>&1; then
+              /tmp/pmt/pmtiles extract "$URL" maps/ottawa.pmtiles --bbox="$BBOX" --maxzoom=15
+              echo "$D" > maps/BUILD_DATE.txt
+              OK=1
+              break
+            fi
+          done
+          if [ "$OK" != "1" ]; then echo "No Protomaps build found in the last 10 days"; exit 1; fi
+          ls -l maps
+          /tmp/pmt/pmtiles show maps/ottawa.pmtiles | head -30
+
+      - name: Save the protomaps-leaflet plugin into the repo
+        run: |
+          mkdir -p vendor /tmp/pl
+          cd /tmp/pl
+          npm pack protomaps-leaflet@5
+          tar -xzf protomaps-leaflet-*.tgz
+          ls package/dist
+          cd "$GITHUB_WORKSPACE"
+          if [ -f /tmp/pl/package/dist/protomaps-leaflet.js ]; then
+            cp /tmp/pl/package/dist/protomaps-leaflet.js vendor/protomaps-leaflet.js
+          else
+            cp /tmp/pl/package/dist/protomaps-leaflet.min.js vendor/protomaps-leaflet.js
+          fi
+          cp /tmp/pl/package/LICENSE vendor/protomaps-leaflet.LICENSE.txt 2>/dev/null || true
+          grep -o '"version": *"[^"]*"' /tmp/pl/package/package.json | head -1 > vendor/protomaps-leaflet.VERSION.txt
+          ls -l vendor
+
+      - name: Save to the repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add maps vendor
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Add self-hosted downtown Ottawa map file and map-drawing plugin (built by Actions)"
+          git pull --rebase
+          git push

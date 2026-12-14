@@ -3,14 +3,16 @@
      weak or missing.
    - Leaflet, fonts: saved at install / first use.
    - Map tiles and Wikimedia photos: saved as they are viewed (no bulk map downloading, per OSM's tile policy).
+   - Our own map file (maps/ottawa.pmtiles, hosted in this repo): the whole file is saved the first time so the
+     map works offline; the map reads it in slices ("range" requests), which we answer from the saved copy.
 */
-const SHELL = "ofg-shell-v1";
+const SHELL = "ofg-shell-v2";
 const RUNTIME = "ofg-runtime-v1";
 const MAX_TILES = 900;      // about 15 MB of map tiles
 const MAX_PHOTOS = 160;
 const NET_WAIT_MS = 4000;   // how long to wait for the network before using the saved page
 
-const PRECACHE_SAME = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
+const PRECACHE_SAME = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./vendor/protomaps-leaflet.js"];
 const PRECACHE_CROSS = [
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
   "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
@@ -79,6 +81,54 @@ async function appPage(request){
   catch (e) { return hit; }
 }
 
+
+// ---- Our own downtown map file (maps/ottawa.pmtiles) ----
+// The map library reads this file in slices (HTTP Range). Cache storage cannot hold slices, so we save the
+// whole file once (a normal 200 response) and cut slices out of it ourselves.
+const PM_RE = /\/maps\/ottawa\.pmtiles$/;
+let pmBlob = null;
+let pmSaving = null;
+
+async function pmLoadSaved(){
+  if (pmBlob) return pmBlob;
+  const hit = await (await caches.open(RUNTIME)).match("./maps/ottawa.pmtiles");
+  if (hit) pmBlob = await hit.blob();
+  return pmBlob;
+}
+function pmSaveWhole(url){
+  if (pmSaving) return pmSaving;
+  pmSaving = (async () => {
+    try {
+      const res = await fetch(url, {cache: "no-cache"});
+      if (res.ok && res.status === 200){
+        await (await caches.open(RUNTIME)).put("./maps/ottawa.pmtiles", res.clone());
+        pmBlob = await res.blob();
+      }
+    } catch (e) {}
+    pmSaving = null;
+  })();
+  return pmSaving;
+}
+async function pmFile(event){
+  const req = event.request;
+  const blob = await pmLoadSaved();
+  if (!blob){
+    event.waitUntil(pmSaveWhole(req.url));       // start saving the whole file in the background
+    try { return await fetch(req); } catch (e) { return Response.error(); }
+  }
+  const range = req.headers.get("range");
+  const m = range && /^bytes=(\d*)-(\d*)$/.exec(range);
+  if (!m) return new Response(blob, {status: 200, headers: {"Content-Type": "application/octet-stream", "Content-Length": String(blob.size)}});
+  let start = m[1] === "" ? Math.max(0, blob.size - Number(m[2])) : Number(m[1]);
+  let end = (m[1] === "" || m[2] === "") ? blob.size - 1 : Math.min(Number(m[2]), blob.size - 1);
+  if (start > end || start >= blob.size) return new Response(null, {status: 416, headers: {"Content-Range": "bytes */" + blob.size}});
+  return new Response(blob.slice(start, end + 1), {status: 206, headers: {
+    "Content-Type": "application/octet-stream",
+    "Content-Range": "bytes " + start + "-" + end + "/" + blob.size,
+    "Content-Length": String(end - start + 1)
+  }});
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -86,6 +136,7 @@ self.addEventListener("fetch", (event) => {
   const u = new URL(url);
 
   if (u.origin === self.location.origin){
+    if (PM_RE.test(u.pathname)){ event.respondWith(pmFile(event)); return; }
     if (req.mode === "navigate" || u.pathname.endsWith("/index.html") || u.pathname.endsWith("/")){
       event.respondWith(appPage(req)); return;
     }

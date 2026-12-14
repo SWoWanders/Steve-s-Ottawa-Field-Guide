@@ -791,6 +791,7 @@
 <div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="vendor/protomaps-leaflet.js" onerror="void 0"></script>
 <script>
 /* Offline support: save the app, map tiles and photos so the guide still opens on a weak signal.
    Not used inside the Android/Windows apps, which already carry their own copy of the page. */
@@ -7323,13 +7324,54 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
     toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
   }
 
+  /* ---------- Base map ----------
+     Preferred: our own downtown-Ottawa map file (maps/ottawa.pmtiles, hosted in this repo, drawn by the
+     vendored protomaps-leaflet plugin). No outside map server, no usage limits, works offline.
+     Fallback: the public OpenStreetMap tiles (used if the file or plugin is missing or fails). */
+  const MAP_FILE = "maps/ottawa.pmtiles";
+  function pmtilesAvailable(){
+    return new Promise(resolve => {
+      if (!window.protomapsL || !window.fetch || !/^https?:$/.test(location.protocol)) return resolve(false);
+      let done = false;
+      const ctl = (typeof AbortController === "function") ? new AbortController() : null;
+      const finish = ok => { if (done) return; done = true; clearTimeout(timer); try { ctl && ctl.abort(); } catch(e){} resolve(ok); };
+      const timer = setTimeout(() => finish(false), 4000);
+      fetch(MAP_FILE, {headers: {Range: "bytes=0-1"}, signal: ctl ? ctl.signal : undefined})
+        .then(r => finish(r.status === 206 || r.status === 200))
+        .catch(() => finish(false));
+    });
+  }
+  function addOsmTiles(map){
+    return L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19
+    }).addTo(map);
+  }
+  function addBaseMap(map){
+    pmtilesAvailable().then(ok => {
+      if (ok){
+        try {
+          window.protomapsL.leafletLayer({
+            url: MAP_FILE,
+            flavor: "light",
+            lang: "en",
+            maxDataZoom: 15,
+            maxZoom: 19,
+            attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors, <a href='https://protomaps.com'>Protomaps</a>"
+          }).addTo(map);
+          state.baseMap = "pmtiles";
+          return;
+        } catch (e) { /* fall through to OpenStreetMap */ }
+      }
+      state.baseMap = "osm";
+      addOsmTiles(map);
+    });
+  }
+
   /* ---------- Map setup ---------- */
   function initMap(){
     state.map = L.map("map", {zoomControl:false}).setView([45.4275, -75.696], 15);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 19
-    }).addTo(state.map);
+    addBaseMap(state.map);
 
     state.bufferBands = [];
     // One pane for the whole trigger zone (interior fill + edge band). Layers inside are drawn

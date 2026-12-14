@@ -1,0 +1,37 @@
+name: Save the Leaflet map library into the repo (one-time, run by hand)
+
+# Copies Leaflet 1.9.4 (BSD-2 licence, free) from the npm registry into vendor/leaflet/ so the website,
+# the Android app and the Windows app no longer need a web CDN to draw the map.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  vendor-leaflet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Leaflet 1.9.4
+        run: |
+          mkdir -p /tmp/ll vendor/leaflet
+          cd /tmp/ll
+          npm pack leaflet@1.9.4
+          tar -xzf leaflet-1.9.4.tgz
+          cd "$GITHUB_WORKSPACE"
+          cp /tmp/ll/package/dist/leaflet.js vendor/leaflet/leaflet.js
+          cp /tmp/ll/package/dist/leaflet.css vendor/leaflet/leaflet.css
+          cp -r /tmp/ll/package/dist/images vendor/leaflet/images
+          cp /tmp/ll/package/LICENSE vendor/leaflet/LICENSE.txt
+          ls -lR vendor/leaflet
+      - name: Save to the repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vendor/leaflet
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Add Leaflet 1.9.4 to the repo so the map library is bundled (built by Actions)"
+          git pull --rebase
+          git push

@@ -7872,6 +7872,7 @@
     document.getElementById("overlayText").textContent = localized(h, "script");
     renderGallery(null);
     const img = document.getElementById("overlayPhoto"), credit = document.getElementById("overlayCredit");
+    img.onload = img.onerror = null;
     img.classList.remove("is-portrait");
     if (h.photo){
       img.style.display = ""; credit.style.display = "";
@@ -7904,6 +7905,7 @@
     document.getElementById("overlayText").textContent = localizedExtra(ex, "script");
     renderGallery(null);
     const img = document.getElementById("overlayPhoto");
+    img.onload = img.onerror = null;
     img.style.display = ""; document.getElementById("overlayCredit").style.display = "";
     img.classList.remove("is-portrait");
     img.src = EXTRA_PHOTOS[id] || "";
@@ -8026,23 +8028,24 @@
 
     const img = document.getElementById("overlayPhoto");
     const credit = document.getElementById("overlayCredit");
+    img.onload = img.onerror = null;
     img.src = "";
     img.classList.remove("is-portrait");
-    // stops flagged noWebPhoto show only the user's own snapshot (no web photo)
-    img.style.display = loc.noWebPhoto ? "none" : "";
-    credit.style.display = loc.noWebPhoto ? "none" : "";
-    credit.textContent = loc.noWebPhoto ? "" : t("lookingForPhoto");
+    // The photo area stays completely hidden (no frame, no placeholder text) unless a web photo actually loads.
+    // Stops flagged noWebPhoto show only the user's own snapshot.
+    img.style.display = "none";
+    credit.style.display = "none";
+    credit.textContent = "";
+    img.onload = () => { if (img.getAttribute("src")){ img.style.display = ""; credit.style.display = credit.textContent ? "" : "none"; } };
+    img.onerror = () => { img.style.display = "none"; credit.style.display = "none"; };
     (loc.noWebPhoto ? Promise.resolve("skip") : (Object.prototype.hasOwnProperty.call(LOCKED_PHOTOS, loc.id) ? Promise.resolve(LOCKED_PHOTOS[loc.id]) : (loc.photoVerified ? fetchHistoricPhotoVerified(loc.photoQuery) : fetchHistoricPhoto(loc.photoQuery)))).then(res => {
-      if (res === "skip") return;
+      if (res === "skip" || state.activeStop !== id) return;
       if (res){
+        credit.textContent = res.credit ? (t("photoCreditPrefix") + res.credit) : "";
         img.src = res.url;
         applyPhotoOrientation(img);
-        credit.textContent = res.credit ? (t("photoCreditPrefix") + res.credit) : "";
-      } else {
-        img.src = "";
-        credit.textContent = t("noPhotoFound");
       }
-    });
+    }).catch(() => {});
 
     renderNextTarget(loc);
     renderSnapshot(id);

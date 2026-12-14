@@ -674,10 +674,6 @@
   <div style="margin-top:10px"><span class="mono" id="stopCount">Field Guide locations found: 0/0</span></div>
 </header>
 
-<div class="test-bar">
-  <label><input type="checkbox" id="testModeToggle"> <span id="testModeLabelText">Test mode — tap the map to simulate your position</span></label>
-</div>
-
 <div id="map"></div>
 <div id="pickBanner" class="pick-banner">
   <span id="pickBannerText">Tap the map to place the point.</span>
@@ -711,8 +707,6 @@
 
 <div class="bottom-bar">
   <button id="btnLocate" class="ghost">Center on me</button>
-  <button id="btnRecordSpot" class="ghost">Record this spot</button>
-  <button id="btnAddPoi" class="ghost">Add point of interest</button>
   <button id="btnWake" class="primary">Awake</button>
 </div>
 
@@ -7481,8 +7475,6 @@
         handlePoiPick(e.latlng.lat, e.latlng.lng);
         return;
       }
-      if (!state.testMode) return;
-      setSimulatedPosition(e.latlng.lat, e.latlng.lng);
     });
   }
 
@@ -7494,7 +7486,7 @@
   function armPick(fixTarget){
     state.pickMode = true;
     state.pickFixTarget = fixTarget || null;
-    document.getElementById("btnAddPoi").classList.add("active");
+    
     const banner = document.getElementById("pickBanner");
     const text = document.getElementById("pickBannerText");
     text.textContent = fixTarget
@@ -7505,16 +7497,10 @@
   function cancelPickMode(silent){
     state.pickMode = false;
     state.pickFixTarget = null;
-    document.getElementById("btnAddPoi").classList.remove("active");
+    
     document.getElementById("pickBanner").classList.remove("open");
     if (!silent) toast(t("cancelledToast"));
   }
-  function togglePickMode(){
-    if (state.pickMode){ cancelPickMode(); return; }
-    armPick(null);
-    toast(t("pickPlacePointToast"));
-  }
-
   function handlePoiPick(lat, lon){
     const fixTarget = state.pickFixTarget;
     cancelPickMode(true);
@@ -7565,12 +7551,6 @@
       },
       {enableHighAccuracy:true, maximumAge:2000, timeout:15000}
     );
-  }
-
-  function setSimulatedPosition(lat, lon){
-    state.pos = {lat, lon};
-    setDot("dotGps","ok"); setGpsStatus("gpsSimulated");
-    onPositionUpdate();
   }
 
   function onPositionUpdate(){
@@ -8755,7 +8735,6 @@
     setText("lookClassic", "lookClassic");
     setText("lookBold", "lookBold");
     const sb = document.getElementById("btnSettings"); if (sb) sb.setAttribute("aria-label", t("settingsTitle"));
-    setText("testModeLabelText", "testMode");
     setText("nearestToYouLabel", "nearestToYou");
     setText("alertsLabelText", "alertsLabel");
     setText("tipsTitle", "tipsTitle");
@@ -8766,8 +8745,6 @@
     setText("tip5", "tip5");
     setText("distanceDisclaimerText", "distanceDisclaimer");
     setText("btnLocate", "centerOnMe");
-    setText("btnRecordSpot", "recordThisSpot");
-    setText("btnAddPoi", "addPointOfInterest");
     setText("yourSnapshotLabel", "yourSnapshot");
     setText("snapshotEmptyNote", "noSnapshotYet");
     setText("btnAddSnapshot", "takeUploadSnapshot");
@@ -8949,15 +8926,6 @@
       showIntro();
     }
 
-    document.getElementById("testModeToggle").addEventListener("change", (e) => {
-      state.testMode = e.target.checked;
-      if (state.testMode){
-        toast(t("testModeOnToast"));
-      } else {
-        toast(t("testModeOffToast"));
-      }
-    });
-
     document.getElementById("btnLocate").addEventListener("click", () => {
       if (state.pos){
         state.map.setView([state.pos.lat, state.pos.lon], 16);
@@ -8967,7 +8935,6 @@
     });
 
     document.getElementById("btnWake").addEventListener("click", toggleWakeLock);
-    document.getElementById("btnRecordSpot").addEventListener("click", () => openCapture());
     document.getElementById("btnCollectPhotos").addEventListener("click", async () => {
       const out = document.getElementById("lockOutput");
       const targets = LOCATIONS.filter(l => l.photoVerified && !l.noWebPhoto && !Object.prototype.hasOwnProperty.call(LOCKED_PHOTOS, l.id));
@@ -8985,7 +8952,6 @@
       out.select();
       try { await navigator.clipboard.writeText(out.value); toast("Copied"); } catch(e){ toast("Select and copy manually"); }
     });
-    document.getElementById("btnAddPoi").addEventListener("click", togglePickMode);
     document.getElementById("btnCancelPick").addEventListener("click", () => cancelPickMode());
     document.getElementById("btnFixLocation").addEventListener("click", () => {
       const loc = LOCATIONS.find(l => l.id === state.activeStop);

@@ -695,14 +695,6 @@
   <div class="section-label" id="nearestToYouLabel">Nearest to you</div>
   <p class="empty-note" style="margin:-6px 0 10px;" id="distanceDisclaimerText">Distances and arrows below are straight-line, not walking directions — stick to sidewalks and crosswalks.</p>
   <div id="stopList"></div>
-  <!-- TEMPORARY builder tool: collects the current online-photo addresses so they can be locked into the file -->
-  <details id="builderLock" style="margin-top:18px;">
-    <summary class="empty-note" style="cursor:pointer;">Builder: lock photos</summary>
-    <p class="empty-note">Collects each checked stop's current online photo address. Wait for it to finish, then paste the result into the chat.</p>
-    <button class="ghost" id="btnCollectPhotos">Collect photo addresses</button>
-    <textarea id="lockOutput" rows="6" style="width:100%;margin-top:8px;font-size:11px;" readonly></textarea>
-    <button class="ghost" id="btnCopyLock" style="margin-top:6px;">Copy</button>
-  </details>
 </main>
 
 <div class="bottom-bar">
@@ -747,7 +739,6 @@
       <div class="overlay-controls">
         <button class="primary" id="btnPlay">▶ Play narration</button>
         <button class="ghost" id="btnStop" style="display:none;">⏭ Skip audio</button>
-        <button class="ghost" id="btnFixLocation">📍 Fix this location</button>
       </div>
 
       <div class="next-block">
@@ -8753,7 +8744,6 @@
     if (String(state.activeStop).startsWith("helper:")) document.getElementById("btnPlay").textContent = t("helperHearMore");
     if (state.helperAnnouncing) document.getElementById("btnHelperSkip").textContent = t("helperSkip");
     setText("btnStop", "skipAudio");
-    setText("btnFixLocation", "fixThisLocation");
     setText("whereToNextLabel", "whereToNext");
     setText("walkingDisclaimerText", "walkingDisclaimer");
     setText("btnChooseOther", "chooseDifferentDestination");
@@ -8935,28 +8925,7 @@
     });
 
     document.getElementById("btnWake").addEventListener("click", toggleWakeLock);
-    document.getElementById("btnCollectPhotos").addEventListener("click", async () => {
-      const out = document.getElementById("lockOutput");
-      const targets = LOCATIONS.filter(l => l.photoVerified && !l.noWebPhoto && !Object.prototype.hasOwnProperty.call(LOCKED_PHOTOS, l.id));
-      const res = {};
-      for (let i = 0; i < targets.length; i++){
-        out.value = "Working… " + (i + 1) + " / " + targets.length;
-        const r = await fetchHistoricPhotoVerified(targets[i].photoQuery);
-        res[targets[i].id] = r ? {url:r.url, credit:r.credit} : null;
-      }
-      out.value = JSON.stringify(res);
-      try { await navigator.clipboard.writeText(out.value); toast("Copied " + targets.length + " photo addresses"); } catch(e){ toast("Done — tap Copy"); }
-    });
-    document.getElementById("btnCopyLock").addEventListener("click", async () => {
-      const out = document.getElementById("lockOutput");
-      out.select();
-      try { await navigator.clipboard.writeText(out.value); toast("Copied"); } catch(e){ toast("Select and copy manually"); }
-    });
     document.getElementById("btnCancelPick").addEventListener("click", () => cancelPickMode());
-    document.getElementById("btnFixLocation").addEventListener("click", () => {
-      const loc = LOCATIONS.find(l => l.id === state.activeStop);
-      if (loc) openCapture(loc);
-    });
     document.getElementById("closeCapture").addEventListener("click", closeCapture);
     document.getElementById("btnFixByGps").addEventListener("click", () => chooseFixMethod(state.captureTarget, "gps"));
     document.getElementById("btnFixByMap").addEventListener("click", () => chooseFixMethod(state.captureTarget, "map"));

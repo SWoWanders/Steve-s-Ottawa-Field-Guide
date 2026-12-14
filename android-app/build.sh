@@ -16,6 +16,7 @@ echo "==> Copying web files into www/"
 rm -rf www && mkdir www
 tar -C "$ROOT" -cf - \
   --exclude './.git' --exclude './.github' --exclude './android-app' --exclude './windows-app' \
+  --exclude './archive' --exclude './public-pilot' \
   --exclude './README.md' --exclude './.nojekyll' . | tar -C www -xf -
 if [ ! -f www/index.html ]; then
   ENTRY="$(ls www/*.html 2>/dev/null | head -1)"

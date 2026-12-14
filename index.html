@@ -375,7 +375,7 @@
     border:var(--bw) solid var(--black); padding:7px 10px 6px; box-shadow:3px 3px 0 var(--black);
   }
   #stopCount{
-    position:absolute; right:12px; bottom:14px; z-index:2;
+    position:static; display:inline-block; z-index:2;
     background:var(--black); color:var(--cream-light)!important; padding:4px 7px;
     font-size:0.78rem!important; font-weight:700; letter-spacing:0.01em; text-transform:none;
     box-shadow:2px 2px 0 var(--yellow);
@@ -663,7 +663,6 @@
 <header>
   <div class="title-row">
     <h1 id="appTitleText">Steve's Audio Field Guide to Downtown Ottawa</h1>
-    <span class="mono" style="font-size:0.72rem; color:var(--ink-soft);" id="stopCount">0/0 found</span>
     <button id="btnSettings" class="ghost" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   </div>
   <div class="subtitle" id="appSubtitleText">An audio walking guide to Ottawa — pilot build</div>
@@ -672,6 +671,7 @@
     <span><i class="dot" id="dotCompass"></i><span id="compassLabel">Compass: waiting</span></span>
     <span><i class="dot" id="dotAudio"></i><span id="audioLabel">Voice: ready</span></span>
   </div>
+  <div style="margin-top:10px"><span class="mono" id="stopCount">Field Guide locations found: 0/0</span></div>
 </header>
 
 <div class="test-bar">
@@ -5568,12 +5568,12 @@
       "zh": "已到访"
     },
     "foundLabel": {
-      "en": "{n}/{total} found",
-      "fr": "{n}/{total} trouvés",
-      "es": "{n}/{total} encontrados",
-      "de": "{n}/{total} gefunden",
-      "pt": "{n}/{total} encontrados",
-      "zh": "已发现 {n}/{total}"
+      "en": "Field Guide locations found: {n}/{total}",
+      "fr": "Lieux du guide trouvés : {n}/{total}",
+      "es": "Lugares de la guía encontrados: {n}/{total}",
+      "de": "Gefundene Orte des Guides: {n}/{total}",
+      "pt": "Locais do guia encontrados: {n}/{total}",
+      "zh": "已发现的导览地点:{n}/{total}"
     },
     "enableLocationForDirection": {
       "en": "Enable location to get a direction to the next stop.",

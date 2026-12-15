@@ -664,6 +664,13 @@
 <script>try{var _ts=localStorage.getItem("ofg-text");if(_ts==="118"||_ts==="136")document.documentElement.style.fontSize=_ts+"%";}catch(e){}</script>
 <script>try{if(localStorage.getItem("ofg-look")==="bold")document.getElementById("boldTheme").media="all";}catch(e){}</script>
 <style id="nextStopStyles">
+  .voices-block{margin:14px 0 10px; padding-top:10px; border-top:2px solid currentColor;}
+  .voices-block label{display:block; font-weight:700; margin-bottom:4px;}
+  .voices-help,.voices-steps{font-size:0.85rem; line-height:1.4; margin:6px 0;}
+  .voices-list{list-style:none; margin:8px 0; padding:0;}
+  .voices-list li{display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px solid rgba(0,0,0,0.18); font-size:0.92rem;}
+  .voices-list .vs-ok{font-weight:700;} .voices-list .vs-none{font-weight:700; text-decoration:underline;}
+  .voices-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
   /* You-are-here marker: dot + view cone (where you face) + arrow toward the next stop */
   .me-wrap{position:relative; width:96px; height:96px; pointer-events:none;}
   .me-wrap svg.me-cone{position:absolute; left:0; top:0; width:96px; height:96px; transform-origin:48px 48px; display:none;}
@@ -791,6 +798,16 @@
           <button class="ghost" id="textSize118" aria-label="Larger text">A+</button>
           <button class="ghost" id="textSize136" aria-label="Largest text">A++</button>
         </div>
+      </div>
+      <div class="voices-block" id="voicesBlock">
+        <label id="voicesLabel">Narration voices</label>
+        <p class="voices-help" id="voicesHelp"></p>
+        <ul class="voices-list" id="voicesList"></ul>
+        <div class="voices-actions">
+          <button class="ghost" id="btnVoiceAdd" style="display:none">Add voices</button>
+          <button class="ghost" id="btnVoiceCheck">Check again</button>
+        </div>
+        <p class="voices-steps" id="voicesSteps"></p>
       </div>
       <div class="setting-row">
         <button class="ghost" id="btnAbout">About &amp; safety</button>
@@ -5305,12 +5322,92 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
       "zh": "此设备未安装该语言的语音包 —— 将改用设备的默认语音。"
     },
     "voiceMissingToast": {
-      "en": "No voice for this language ({lang}) is installed on this device, so the narration can't be spoken. The text is still on screen. Add one in {where}.",
-      "fr": "Aucune voix pour cette langue ({lang}) n'est installée sur cet appareil, la narration ne peut donc pas être lue. Le texte reste à l'écran. Ajoutez-en une dans {where}.",
-      "es": "No hay ninguna voz para este idioma ({lang}) instalada en este dispositivo, así que no se puede leer la narración en voz alta. El texto sigue en pantalla. Añada una en {where}.",
-      "de": "Auf diesem Gerät ist keine Stimme für diese Sprache ({lang}) installiert, daher kann die Erzählung nicht vorgelesen werden. Der Text bleibt auf dem Bildschirm. Fügen Sie eine unter {where} hinzu.",
-      "pt": "Não há nenhuma voz para este idioma ({lang}) instalada neste aparelho, por isso a narração não pode ser lida em voz alta. O texto continua no ecrã. Adicione uma em {where}.",
-      "zh": "此设备未安装该语言（{lang}）的语音包，因此无法朗读讲解。文字仍显示在屏幕上。请在 {where} 中添加。"
+      "en": "No voice for this language ({lang}) is installed on this device, so the narration can't be spoken yet. The text is still on screen. See Settings › Narration voices to add one.",
+      "fr": "Aucune voix pour cette langue ({lang}) n'est installée sur cet appareil : la narration ne peut pas encore être lue. Le texte reste à l'écran. Voir Réglages › Voix de narration pour en ajouter une.",
+      "es": "No hay ninguna voz para este idioma ({lang}) en este dispositivo, así que la narración aún no se puede leer en voz alta. El texto sigue en pantalla. Consulte Ajustes › Voces de la narración para añadir una.",
+      "de": "Auf diesem Gerät ist keine Stimme für diese Sprache ({lang}) installiert, daher kann die Erzählung noch nicht vorgelesen werden. Der Text bleibt auf dem Bildschirm. Unter Einstellungen › Erzählstimmen können Sie eine hinzufügen.",
+      "pt": "Não há nenhuma voz para este idioma ({lang}) neste aparelho, por isso a narração ainda não pode ser lida em voz alta. O texto continua no ecrã. Veja Definições › Vozes da narração para adicionar uma.",
+      "zh": "此设备未安装该语言（{lang}）的语音包，暂时无法朗读讲解。文字仍显示在屏幕上。请前往“设置 › 讲解语音”添加。"
+    },
+    "voicesLabel": {
+      "en": "Narration voices",
+      "fr": "Voix de narration",
+      "es": "Voces de la narración",
+      "de": "Erzählstimmen",
+      "pt": "Vozes da narração",
+      "zh": "讲解语音"
+    },
+    "voicesHelp": {
+      "en": "The guide speaks using voices already on your device. If a language says “Not installed”, you can add its voice for free in a minute or two.",
+      "fr": "Le guide parle avec les voix déjà présentes sur votre appareil. Si une langue indique « Non installée », vous pouvez ajouter sa voix gratuitement en une minute ou deux.",
+      "es": "La guía habla con las voces que ya hay en su dispositivo. Si un idioma indica «No instalada», puede añadir su voz gratis en uno o dos minutos.",
+      "de": "Der Guide spricht mit den Stimmen, die schon auf Ihrem Gerät vorhanden sind. Steht bei einer Sprache „Nicht installiert“, können Sie die Stimme kostenlos in ein bis zwei Minuten hinzufügen.",
+      "pt": "O guia fala com as vozes que já existem no seu aparelho. Se um idioma indicar «Não instalada», pode adicionar a respetiva voz gratuitamente em um ou dois minutos.",
+      "zh": "导览使用您设备上已有的语音朗读。如果某种语言显示“未安装”，您可以免费添加该语言的语音，只需一两分钟。"
+    },
+    "voiceReadyLabel": {
+      "en": "Ready",
+      "fr": "Prête",
+      "es": "Lista",
+      "de": "Bereit",
+      "pt": "Pronta",
+      "zh": "可用"
+    },
+    "voiceNoneLabel": {
+      "en": "Not installed",
+      "fr": "Non installée",
+      "es": "No instalada",
+      "de": "Nicht installiert",
+      "pt": "Não instalada",
+      "zh": "未安装"
+    },
+    "voiceUnknownLabel": {
+      "en": "Can't check — just try it",
+      "fr": "Impossible à vérifier — essayez",
+      "es": "No se puede comprobar: pruebe",
+      "de": "Nicht prüfbar – einfach ausprobieren",
+      "pt": "Não é possível verificar — experimente",
+      "zh": "无法检测，请直接试听"
+    },
+    "voiceAddBtn": {
+      "en": "Add voices",
+      "fr": "Ajouter des voix",
+      "es": "Añadir voces",
+      "de": "Stimmen hinzufügen",
+      "pt": "Adicionar vozes",
+      "zh": "添加语音"
+    },
+    "voiceCheckBtn": {
+      "en": "Check again",
+      "fr": "Vérifier à nouveau",
+      "es": "Comprobar de nuevo",
+      "de": "Erneut prüfen",
+      "pt": "Verificar novamente",
+      "zh": "重新检查"
+    },
+    "voicesStepsApp": {
+      "en": "To add a voice: tap Add voices, open your phone's voice engine settings (the gear next to Samsung or Google text-to-speech), choose Install voice data, pick the language and download it. Then come back and tap Check again.",
+      "fr": "Pour ajouter une voix : touchez Ajouter des voix, ouvrez les réglages du moteur vocal de votre téléphone (l'engrenage à côté de la synthèse vocale Samsung ou Google), choisissez Installer les données vocales, sélectionnez la langue et téléchargez-la. Revenez ensuite ici et touchez Vérifier à nouveau.",
+      "es": "Para añadir una voz: toque Añadir voces, abra los ajustes del motor de voz del teléfono (el engranaje junto a la síntesis de voz de Samsung o Google), elija Instalar datos de voz, seleccione el idioma y descárguelo. Después vuelva aquí y toque Comprobar de nuevo.",
+      "de": "So fügen Sie eine Stimme hinzu: Tippen Sie auf Stimmen hinzufügen, öffnen Sie die Einstellungen der Sprachausgabe Ihres Telefons (das Zahnrad neben Samsung- oder Google-Sprachausgabe), wählen Sie Sprachdaten installieren, wählen Sie die Sprache und laden Sie sie herunter. Kehren Sie dann zurück und tippen Sie auf Erneut prüfen.",
+      "pt": "Para adicionar uma voz: toque em Adicionar vozes, abra as definições do motor de voz do telemóvel (a roda dentada junto à síntese de voz Samsung ou Google), escolha Instalar dados de voz, selecione o idioma e transfira-o. Depois volte aqui e toque em Verificar novamente.",
+      "zh": "添加语音的方法：点按“添加语音”，打开手机语音引擎的设置（三星或谷歌文字转语音旁边的齿轮），选择“安装语音数据”，选好语言并下载。然后回到这里，点按“重新检查”。"
+    },
+    "voicesStepsPc": {
+      "en": "To add a voice: click Add voices. In Windows Settings under Speech, choose Add voices, pick the language and install it. Then close and reopen this app and click Check again.",
+      "fr": "Pour ajouter une voix : cliquez sur Ajouter des voix. Dans les paramètres Windows, sous Voix, choisissez Ajouter des voix, sélectionnez la langue et installez-la. Fermez ensuite l'application, rouvrez-la et cliquez sur Vérifier à nouveau.",
+      "es": "Para añadir una voz: haga clic en Añadir voces. En la configuración de Windows, en Voz, elija Agregar voces, seleccione el idioma e instálelo. Después cierre y vuelva a abrir esta aplicación y haga clic en Comprobar de nuevo.",
+      "de": "So fügen Sie eine Stimme hinzu: Klicken Sie auf Stimmen hinzufügen. Wählen Sie in den Windows-Einstellungen unter Sprache „Stimmen hinzufügen“, wählen Sie die Sprache und installieren Sie sie. Schließen Sie die App danach, öffnen Sie sie erneut und klicken Sie auf Erneut prüfen.",
+      "pt": "Para adicionar uma voz: clique em Adicionar vozes. Nas Definições do Windows, em Voz, escolha Adicionar vozes, selecione o idioma e instale-o. Depois feche e volte a abrir esta aplicação e clique em Verificar novamente.",
+      "zh": "添加语音的方法：点击“添加语音”。在 Windows 设置的“语音”下选择“添加语音”，选好语言并安装。然后关闭并重新打开本应用，点击“重新检查”。"
+    },
+    "voicesStepsWeb": {
+      "en": "Your browser uses the voices on this device. To add one, open your device's speech or language settings and install a voice for the language (Edge and Chrome already include many). Then tap Check again.",
+      "fr": "Votre navigateur utilise les voix de cet appareil. Pour en ajouter, ouvrez les réglages vocaux ou de langue de l'appareil et installez une voix pour la langue (Edge et Chrome en incluent déjà beaucoup). Touchez ensuite Vérifier à nouveau.",
+      "es": "Su navegador usa las voces de este dispositivo. Para añadir una, abra los ajustes de voz o de idioma del dispositivo e instale una voz para el idioma (Edge y Chrome ya incluyen muchas). Después toque Comprobar de nuevo.",
+      "de": "Ihr Browser verwendet die Stimmen dieses Geräts. Um eine hinzuzufügen, öffnen Sie die Sprach- oder Spracheinstellungen des Geräts und installieren Sie eine Stimme für die Sprache (Edge und Chrome bringen schon viele mit). Tippen Sie danach auf Erneut prüfen.",
+      "pt": "O seu navegador usa as vozes deste aparelho. Para adicionar uma, abra as definições de voz ou de idioma do aparelho e instale uma voz para o idioma (o Edge e o Chrome já incluem muitas). Depois toque em Verificar novamente.",
+      "zh": "浏览器使用本设备上的语音。要添加语音，请打开设备的语音或语言设置，为该语言安装语音（Edge 和 Chrome 已内置很多）。然后点按“重新检查”。"
     },
     "geoNotSupportedToast": {
       "en": "This browser has no geolocation support — use test mode instead.",
@@ -7634,32 +7731,62 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
     return null;
   }
   // Resolves to {lang, voice?} when we can speak, or {missing:true} when this device has no voice for the language.
-  function resolveVoice(code){
+  function resolveVoice(code, strict){
     const prefs = TTS_PREFS[code] || [code];
     state.voiceCache = state.voiceCache || {};
     if (state.voiceCache[code]) return Promise.resolve(state.voiceCache[code]);
     const remember = r => { if (!r.missing) state.voiceCache[code] = r; return r; };
     const unsure = {lang: prefs[0]};                       // can't tell: just try, as before
-    const missing = code === "en" ? unsure : {missing: true};
+    const missing = (code === "en" && !strict) ? unsure : {missing: true};
     if (NATIVE_TTS && !state.nativeTtsFailed){
       if (typeof NATIVE_TTS.isLanguageSupported !== "function") return Promise.resolve(unsure);
       let chain = Promise.resolve(null), failedCalls = 0;
       prefs.forEach(p => { chain = chain.then(found => found || NATIVE_TTS.isLanguageSupported({lang: p})
-        .then(r => (r && r.supported) ? {lang: p} : null).catch(() => { failedCalls++; return null; })); });
+        .then(r => (r && r.supported) ? {lang: p, sure: true} : null).catch(() => { failedCalls++; return null; })); });
       return chain.then(found => remember(found || (failedCalls === prefs.length ? unsure : missing)));
     }
     return getVoicesAsync(1500).then(voices => {
       if (!voices.length) return unsure;
       const v = pickWebVoice(voices, prefs);
-      return v ? remember({lang: v.lang, voice: v}) : missing;
+      return v ? remember({lang: v.lang, voice: v, sure: true}) : missing;
     });
   }
-  function voiceHelpWhere(){
-    const ua = navigator.userAgent || "";
-    if (IS_APP || /Android/i.test(ua)) return "Settings › General management › Text-to-speech";
-    if (/Electron|Windows/i.test(ua)) return "Windows Settings › Time & language › Speech";
-    if (/Mac OS X|Macintosh/i.test(ua)) return "System Settings › Accessibility › Spoken Content";
-    return "your device's speech settings";
+  const IS_ELECTRON = /Electron/i.test(navigator.userAgent || "");
+  function canOpenVoiceSettings(){ return (IS_APP && !!window.AndroidVoices) || IS_ELECTRON; }
+  function openVoiceSettings(){
+    try { if (IS_APP && window.AndroidVoices){ window.AndroidVoices.open(); return; } } catch(e){}
+    if (IS_ELECTRON){ try { window.open("ms-settings:speech"); } catch(e){} }
+  }
+  // Ready / Not installed for one language (strict: English is checked too).
+  function voiceInfo(code){
+    return resolveVoice(code, true).then(r => r.missing ? {st: "none"} : (r.sure ? {st: "ok", name: r.voice && r.voice.name} : {st: "unknown"}));
+  }
+  function refreshVoicesList(){
+    const ul = document.getElementById("voicesList"); if (!ul) return;
+    ul.textContent = "";
+    const slots = {};
+    Object.keys(LANGUAGES).forEach(code => {
+      const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span");
+      a.textContent = LANGUAGES[code].label; b.textContent = "…";
+      li.appendChild(a); li.appendChild(b); ul.appendChild(li); slots[code] = b;
+    });
+    Object.keys(LANGUAGES).forEach(code => voiceInfo(code).then(info => {
+      const b = slots[code]; if (!b || !b.isConnected) return;
+      if (info.st === "ok"){ b.className = "vs-ok"; b.textContent = "✓ " + t("voiceReadyLabel") + (info.name ? " (" + info.name + ")" : ""); }
+      else if (info.st === "none"){ b.className = "vs-none"; b.textContent = "✗ " + t("voiceNoneLabel"); }
+      else { b.className = ""; b.textContent = t("voiceUnknownLabel"); }
+    }));
+  }
+  function applyVoicesText(){
+    const set = (id, key) => { const el = document.getElementById(id); if (el) el.textContent = t(key); };
+    set("voicesLabel","voicesLabel"); set("voicesHelp","voicesHelp"); set("btnVoiceAdd","voiceAddBtn"); set("btnVoiceCheck","voiceCheckBtn");
+    set("voicesSteps", IS_APP ? "voicesStepsApp" : (IS_ELECTRON ? "voicesStepsPc" : "voicesStepsWeb"));
+    const add = document.getElementById("btnVoiceAdd"); if (add) add.style.display = canOpenVoiceSettings() ? "" : "none";
+  }
+  function openVoicesPanel(){
+    const m = document.getElementById("settingsModal"); if (!m) return;
+    m.classList.add("open"); applyVoicesText(); refreshVoicesList();
+    const blk = document.getElementById("voicesBlock"); if (blk && blk.scrollIntoView){ try { blk.scrollIntoView({block: "center"}); } catch(e){} }
   }
 
   function startGeolocation(){
@@ -8533,7 +8660,9 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
         helperSpeechDone();
         setDot("dotAudio","warn"); setVoiceStatus("voiceError");
         const label = (LANGUAGES[state.lang] && LANGUAGES[state.lang].label) || state.lang;
-        toast(t("voiceMissingToast", {lang: label, where: voiceHelpWhere()}), 9000);
+        toast(t("voiceMissingToast", {lang: label}), 9000);
+        state.voicePanelShown = state.voicePanelShown || {};
+        if (!state.voicePanelShown[state.lang]){ state.voicePanelShown[state.lang] = true; openVoicesPanel(); }
         updatePlaybackButtons();
         checkGeofences();
         return;
@@ -8672,6 +8801,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
     setText("btnAbout", "aboutSafety");
     setText("lookLabel", "lookLabel");
     setText("textSizeLabel", "textSizeLabel");
+    applyVoicesText();
     setText("privacyNote", "privacyNote");
     setText("feedbackLink", "feedbackLink");
     setText("lookClassic", "lookClassic");
@@ -8745,7 +8875,14 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
 
     // Settings sheet + look switch
     const settingsModal = document.getElementById("settingsModal");
-    document.getElementById("btnSettings").addEventListener("click", () => settingsModal.classList.add("open"));
+    document.getElementById("btnSettings").addEventListener("click", () => { settingsModal.classList.add("open"); applyVoicesText(); refreshVoicesList(); });
+    document.getElementById("btnVoiceAdd").addEventListener("click", openVoiceSettings);
+    document.getElementById("btnVoiceCheck").addEventListener("click", () => { state.voiceCache = {}; refreshVoicesList(); });
+    document.addEventListener("visibilitychange", () => {      // coming back from the phone's voice settings
+      if (document.visibilityState !== "visible") return;
+      state.voiceCache = {};
+      if (settingsModal.classList.contains("open")) refreshVoicesList();
+    });
     document.getElementById("closeSettings").addEventListener("click", () => settingsModal.classList.remove("open"));
     document.getElementById(LOOK === "bold" ? "lookBold" : "lookClassic").classList.add("active");
     [["lookClassic","classic"],["lookBold","bold"]].forEach(([id, val]) => {

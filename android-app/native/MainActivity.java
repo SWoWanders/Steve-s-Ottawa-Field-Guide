@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.speech.tts.TextToSpeech;
 import android.util.Base64;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -40,6 +41,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         bridge.getWebView().addJavascriptInterface(new AppFiles(), "AndroidFiles");
+        bridge.getWebView().addJavascriptInterface(new AppVoices(), "AndroidVoices");
         if (IMMERSIVE) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             hideSystemBars();
@@ -85,6 +87,23 @@ public class MainActivity extends BridgeActivity {
 
     private void toast(String msg) {
         runOnUiThread(() -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show());
+    }
+
+    // Opens the phone's text-to-speech settings, where voice data for more languages can be installed.
+    public class AppVoices {
+        @JavascriptInterface
+        public void open() {
+            runOnUiThread(() -> {
+                Intent[] tries = new Intent[] {
+                    new Intent("com.android.settings.TTS_SETTINGS"),
+                    new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA),
+                    new Intent(android.provider.Settings.ACTION_SETTINGS)
+                };
+                for (Intent i : tries) {
+                    try { startActivity(i); return; } catch (Exception ignored) { }
+                }
+            });
+        }
     }
 
     public class AppFiles {

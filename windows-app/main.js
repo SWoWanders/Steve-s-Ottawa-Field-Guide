@@ -41,7 +41,7 @@ function createWindow() {
 
   // Links to other websites open in the normal browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/i.test(url)) { shell.openExternal(url); return { action: 'deny' }; }
+    if (/^https?:/i.test(url) || /^ms-settings:/i.test(url)) { shell.openExternal(url); return { action: 'deny' }; }
     return { action: 'allow' };
   });
   win.webContents.on('will-navigate', (e, url) => {

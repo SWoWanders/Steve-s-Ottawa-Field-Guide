@@ -74,6 +74,14 @@ if [ -d "$BGDIR" ]; then
   grep -n "service" "$M" || true
 fi
 
+# Android 11+ hides other apps (including the text-to-speech engine) unless the manifest asks to see them.
+M=android/app/src/main/AndroidManifest.xml
+if ! grep -q "android.intent.action.TTS_SERVICE" "$M"; then
+  echo "==> Declaring text-to-speech visibility"
+  sed -i "s#</manifest>#    <queries>\n        <intent><action android:name=\"android.intent.action.TTS_SERVICE\" /></intent>\n    </queries>\n</manifest>#" "$M"
+fi
+grep -n -A3 "<queries>" "$M" || true
+
 echo "==> App icons"
 cp -r res/* android/app/src/main/res/
 

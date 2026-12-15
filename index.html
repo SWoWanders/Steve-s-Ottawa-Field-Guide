@@ -7353,16 +7353,62 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
      vendored protomaps-leaflet plugin). No outside map server, no usage limits, works offline.
      Fallback: the public OpenStreetMap tiles (used if the file or plugin is missing or fails). */
   const MAP_FILE = "maps/ottawa.pmtiles";
+  // Some hosts (notably the Android app's built-in file server) ignore "Range" requests and send the whole
+  // file back with a 200, which the map plugin rejects. When that happens we download the 5 MB map file once
+  // and answer the plugin's Range requests ourselves from memory.
+  function installRangeShim(){
+    if (window.__mapRangeShim) return;
+    window.__mapRangeShim = true;
+    const realFetch = window.fetch.bind(window);
+    let full = null;
+    window.fetch = function(input, init){
+      try {
+        const url = typeof input === "string" ? input : ((input && input.url) || "");
+        if (url.indexOf(MAP_FILE) !== -1){
+          const h = (init && init.headers) || (input && input.headers);
+          let rng = null;
+          if (h) rng = (typeof h.get === "function") ? h.get("range") : (h.Range || h.range);
+          const m = rng && /^bytes=(\d+)-(\d+)?$/.exec(rng);
+          if (m){
+            if (!full) full = realFetch(MAP_FILE).then(r => {
+              if (!r.ok) throw new Error("map file " + r.status);
+              return r.arrayBuffer();
+            }).catch(e => { full = null; throw e; });
+            return full.then(buf => {
+              const n = buf.byteLength, a = +m[1], z = Math.min(m[2] ? +m[2] : n - 1, n - 1);
+              if (a >= n) return new Response(null, {status: 416, headers: {"Content-Range": "bytes */" + n}});
+              const part = buf.slice(a, z + 1);
+              return new Response(part, {status: 206, headers: {
+                "Content-Range": "bytes " + a + "-" + z + "/" + n,
+                "Content-Length": String(part.byteLength),
+                "Content-Type": "application/octet-stream"}});
+            });
+          }
+        }
+      } catch(e){}
+      return realFetch(input, init);
+    };
+  }
+  // Asks for the first 16 KB the same way the map plugin does and checks the answer is exactly that
+  // (and looks like a map file). If the host answered wrongly, switch on the in-memory shim and check again.
   function pmtilesAvailable(){
     return new Promise(resolve => {
-      if (!window.protomapsL || !window.fetch || !/^https?:$/.test(location.protocol)) return resolve(false);
+      if (!window.protomapsL || !window.fetch || !/^(https?|app):$/.test(location.protocol)) return resolve(false);
       let done = false;
-      const ctl = (typeof AbortController === "function") ? new AbortController() : null;
-      const finish = ok => { if (done) return; done = true; clearTimeout(timer); try { ctl && ctl.abort(); } catch(e){} resolve(ok); };
-      const timer = setTimeout(() => finish(false), 4000);
-      fetch(MAP_FILE, {headers: {Range: "bytes=0-1"}, signal: ctl ? ctl.signal : undefined})
-        .then(r => finish(r.status === 206 || r.status === 200))
-        .catch(() => finish(false));
+      const timer = setTimeout(() => finish(false), 9000);
+      const finish = ok => { if (done) return; done = true; clearTimeout(timer); resolve(ok); };
+      const probe = () => fetch(MAP_FILE, {headers: {Range: "bytes=0-16383"}}).then(r => {
+        if (!(r.status === 206 || r.status === 200)) return false;
+        return r.arrayBuffer().then(buf => {
+          const v = new Uint8Array(buf);
+          return buf.byteLength === 16384 && v[0] === 0x50 && v[1] === 0x4d && r.status === 206;
+        });
+      }).catch(() => false);
+      probe().then(ok => {
+        if (ok) return finish(true);
+        installRangeShim();
+        probe().then(finish);
+      });
     });
   }
   function addOsmTiles(map){
@@ -7542,6 +7588,9 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
   const IS_APP = (function(){ try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch(e){ return false; } })();
   const NATIVE_BG  = IS_APP ? (function(){ try { return Capacitor.registerPlugin("BackgroundGeolocation"); } catch(e){ return null; } })() : null;
   const NATIVE_TTS = IS_APP ? (function(){ try { return Capacitor.registerPlugin("TextToSpeech"); } catch(e){ return null; } })() : null;
+  // The Android app's built-in browser may have no web speech at all; the phone's own voice is used there.
+  function hasWebSpeech(){ return ("speechSynthesis" in window) && typeof window.SpeechSynthesisUtterance === "function"; }
+  function canSpeak(){ return !!NATIVE_TTS || hasWebSpeech(); }
 
   function startGeolocation(){
     if (NATIVE_BG){
@@ -7865,7 +7914,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
       if (moved) state.guidePending = true; else state.guideLastAt = now;
     }
     if (!state.guidePending) return;
-    if (!("speechSynthesis" in window)){ state.guidePending = false; return; }
+    if (!canSpeak()){ state.guidePending = false; return; }
     if (state.speaking || state.helperAnnouncing || state.welcomePlaying) return;
     const intro = document.getElementById("intro");
     if (intro && intro.classList.contains("open")) return;
@@ -8399,7 +8448,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
     return t.replace(/ {2,}/g, " ");
   }
   function playScript(text){
-    if (!("speechSynthesis" in window)){
+    if (!canSpeak()){
       setDot("dotAudio","warn"); setVoiceStatus("voiceNotSupported");
       toast(t("ttsUnsupportedToast"));
       state.narrationDone = true;
@@ -8412,7 +8461,8 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
   // language's voice pack installed, so on failure this retries once with the
   // browser's default voice rather than just giving up on the narration.
   function speakWithLang(text, lang, allowFallback){
-    const utter = new SpeechSynthesisUtterance(speechText(text));
+    const spoken = speechText(text);
+    const utter = hasWebSpeech() ? new SpeechSynthesisUtterance(spoken) : {text: spoken};
     const myId = ++state.utterId;   // ignore late events from cancelled/replaced utterances
     utter.rate = 0.98;
     if (lang) utter.lang = lang;
@@ -8441,24 +8491,30 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
       // Phone's own voice: keeps talking with the screen off. Same status updates as the web voice.
       try {
         utter.onstart();
-        const opts = {text: utter.text, rate: 0.98, pitch: 1.0, volume: 1.0, queueStrategy: 0};
-        if (lang) opts.lang = lang;
-        NATIVE_TTS.speak(opts).then(() => { if (myId === state.utterId) utter.onend(); })
-          .catch(() => {
+        const base = {text: utter.text, rate: 0.98, pitch: 1.0, volume: 1.0, queueStrategy: 0};
+        const attempt = withLang => { const o = Object.assign({}, base); if (withLang && lang) o.lang = lang; return NATIVE_TTS.speak(o); };
+        attempt(true)
+          .catch(err => { if (myId !== state.utterId) return Promise.reject(err); return attempt(false); })   // retry with the phone's default language
+          .then(() => { if (myId === state.utterId) utter.onend(); })
+          .catch(err => {
             if (myId !== state.utterId) return;
             state.nativeTtsFailed = true; state.speaking = false;
-            window.speechSynthesis.speak(utter);        // fall back to the web voice
+            const msg = String((err && (err.message || err.errorMessage)) || err || "native voice failed").slice(0, 60);
+            state.lastNativeError = msg;
+            if (hasWebSpeech()) window.speechSynthesis.speak(utter);          // fall back to the web voice
+            else utter.onerror({error: "phone voice: " + msg});
           });
         return;
       } catch(e){ state.nativeTtsFailed = true; }
     }
+    if (!hasWebSpeech()){ utter.onerror({error: state.lastNativeError ? "phone voice: " + state.lastNativeError : "no voice engine"}); return; }
     window.speechSynthesis.speak(utter);
   }
   // silent = internal restart/close: don't mark the narration as finished or look for the next card.
   function stopSpeaking(silent){
     state.utterId++;
     state.welcomePlaying = false;
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (hasWebSpeech()) window.speechSynthesis.cancel();
     if (NATIVE_TTS && !state.nativeTtsFailed){ try { NATIVE_TTS.stop().catch(() => {}); } catch(e){} }
     state.speaking = false;
     updatePlaybackButtons();
@@ -8674,7 +8730,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
         try { localStorage.setItem(AGREE_KEY, "1"); } catch(err){}
         document.getElementById("intro").classList.remove("open");
         // First agreement only: spoken welcome (this tap also unlocks audio on phones).
-        if (first){ playScript(WELCOME_AUDIO[state.lang] || WELCOME_AUDIO.en); if ("speechSynthesis" in window) state.welcomePlaying = true; }
+        if (first){ playScript(WELCOME_AUDIO[state.lang] || WELCOME_AUDIO.en); if (canSpeak()) state.welcomePlaying = true; }
       });
       box.appendChild(ag);
       document.getElementById("intro").classList.add("open");

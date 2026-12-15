@@ -6,7 +6,7 @@
    - Our own map file (maps/ottawa.pmtiles, hosted in this repo): the whole file is saved the first time so the
      map works offline; the map reads it in slices ("range" requests), which we answer from the saved copy.
 */
-const SHELL = "ofg-shell-v6";
+const SHELL = "ofg-shell-v7";
 const RUNTIME = "ofg-runtime-v1";
 const MAX_TILES = 900;      // about 15 MB of map tiles
 const MAX_PHOTOS = 160;

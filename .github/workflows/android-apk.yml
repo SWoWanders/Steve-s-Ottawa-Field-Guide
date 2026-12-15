@@ -1,7 +1,8 @@
 name: App builds
 
-# Every time the web app changes on main, builds the Android APK and the
-# Windows .exe and publishes both as a GitHub Release (newest = "Latest").
+# Every time the web app changes on main, builds the Android APK and publishes it
+# as a GitHub Release (newest = "Latest"). The Windows .exe build was retired on
+# purpose (nobody carries a PC on an audio tour); the windows-app/ folder is kept.
 on:
   push:
     branches: [main]
@@ -92,49 +93,9 @@ jobs:
           name: android
           path: out/*.apk
 
-  windows:
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Build Windows app
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: |
-          set -euo pipefail
-          node windows-app/prepare-web.js
-          cd windows-app
-          npm install --no-audit --no-fund
-          npm pkg set version=1.0.${{ github.run_number }}
-          export EXE_NAME="$(node -p "require('./app.json').name.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')")-${{ github.run_number }}"
-          npx electron-builder --win portable --x64 --publish never 2>&1 | tee ../eb.log || {
-            echo "Retrying the Windows build once"; sleep 60
-            npx electron-builder --win portable --x64 --publish never 2>&1 | tee ../eb.log
-          }
-          ls -la dist
-
-      - name: Show why the Windows build failed
-        if: failure()
-        run: |
-          touch eb.log
-          tail -30 eb.log | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }' | sed 's/^/::error title=Windows build log::/'
-          echo
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          path: windows-app/dist/*.exe
-
   release:
-    needs: [android, windows]
-    if: ${{ !cancelled() && (needs.android.result == 'success' || needs.windows.result == 'success') }}
+    needs: [android]
+    if: ${{ !cancelled() && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -153,4 +114,3 @@ jobs:
             Built from: ${{ github.event.head_commit.message || 'manual run' }}
 
             **Android (.apk):** ${{ needs.android.result != 'success' && 'build failed this time' || (needs.android.outputs.signing == 'permanent' && 'tap it on your phone to install; installs over the previous version' || 'TEMPORARY key, so uninstall the old version before installing this one') }}
-            **Windows (.exe):** ${{ needs.windows.result != 'success' && 'build failed this time' || 'download and double-click to run; nothing to install. If Windows SmartScreen warns you, choose More info, then Run anyway.' }}

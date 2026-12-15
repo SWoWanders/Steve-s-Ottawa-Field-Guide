@@ -5304,6 +5304,14 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
       "pt": "Não há nenhuma voz instalada para este idioma — será usada a voz predefinida do aparelho.",
       "zh": "此设备未安装该语言的语音包 —— 将改用设备的默认语音。"
     },
+    "voiceMissingToast": {
+      "en": "No voice for this language ({lang}) is installed on this device, so the narration can't be spoken. The text is still on screen. Add one in {where}.",
+      "fr": "Aucune voix pour cette langue ({lang}) n'est installée sur cet appareil, la narration ne peut donc pas être lue. Le texte reste à l'écran. Ajoutez-en une dans {where}.",
+      "es": "No hay ninguna voz para este idioma ({lang}) instalada en este dispositivo, así que no se puede leer la narración en voz alta. El texto sigue en pantalla. Añada una en {where}.",
+      "de": "Auf diesem Gerät ist keine Stimme für diese Sprache ({lang}) installiert, daher kann die Erzählung nicht vorgelesen werden. Der Text bleibt auf dem Bildschirm. Fügen Sie eine unter {where} hinzu.",
+      "pt": "Não há nenhuma voz para este idioma ({lang}) instalada neste aparelho, por isso a narração não pode ser lida em voz alta. O texto continua no ecrã. Adicione uma em {where}.",
+      "zh": "此设备未安装该语言（{lang}）的语音包，因此无法朗读讲解。文字仍显示在屏幕上。请在 {where} 中添加。"
+    },
     "geoNotSupportedToast": {
       "en": "This browser has no geolocation support — use test mode instead.",
       "fr": "Ce navigateur ne prend pas en charge la géolocalisation — utilisez plutôt le mode test.",
@@ -7340,12 +7348,12 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
   }
 
   let toastTimer = null;
-  function toast(msg){
+  function toast(msg, ms){
     const el = document.getElementById("toast");
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+    toastTimer = setTimeout(() => el.classList.remove("show"), ms || 3200);
   }
 
   /* ---------- Base map ----------
@@ -7591,6 +7599,68 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
   // The Android app's built-in browser may have no web speech at all; the phone's own voice is used there.
   function hasWebSpeech(){ return ("speechSynthesis" in window) && typeof window.SpeechSynthesisUtterance === "function"; }
   function canSpeak(){ return !!NATIVE_TTS || hasWebSpeech(); }
+  try { if (hasWebSpeech()) window.speechSynthesis.getVoices(); } catch(e){}   // starts the browser's lazy voice loading
+  // Voice choice: for each narration language, the voices we will accept, best first. Instead of just
+  // setting a language code (which can end up reading French or Chinese text in an English voice), we pick a
+  // matching installed voice ourselves, and say so if there is none.
+  const TTS_PREFS = {
+    en: ["en-CA","en-US","en-GB","en"], fr: ["fr-CA","fr-FR","fr"], es: ["es-ES","es-MX","es-US","es"],
+    de: ["de-DE","de-AT","de-CH","de"], pt: ["pt-PT","pt-BR","pt"], zh: ["zh-CN","zh-TW","zh-HK","zh"]
+  };
+  function getVoicesAsync(ms){
+    return new Promise(resolve => {
+      if (!hasWebSpeech()) return resolve([]);
+      let v = []; try { v = window.speechSynthesis.getVoices() || []; } catch(e){}
+      if (v.length) return resolve(v);
+      let done = false;
+      const fin = () => {
+        if (done) return; done = true; clearTimeout(timer);
+        try { window.speechSynthesis.removeEventListener("voiceschanged", fin); } catch(e){}
+        let out = []; try { out = window.speechSynthesis.getVoices() || []; } catch(e){}
+        resolve(out);
+      };
+      const timer = setTimeout(fin, ms);
+      try { window.speechSynthesis.addEventListener("voiceschanged", fin); } catch(e){ try { window.speechSynthesis.onvoiceschanged = fin; } catch(e2){} }
+    });
+  }
+  function pickWebVoice(voices, prefs){
+    const norm = v => String(v.lang || "").replace("_","-").toLowerCase();
+    const good = v => (/natural|neural|online/i.test(v.name || "") ? 0 : 1);
+    for (const pref of prefs){
+      const p = pref.toLowerCase();
+      const hits = voices.filter(v => pref.length > 2 ? norm(v) === p : (norm(v) === p || norm(v).indexOf(p + "-") === 0));
+      if (hits.length){ hits.sort((a, b) => good(a) - good(b) || (b.default ? 1 : 0) - (a.default ? 1 : 0)); return hits[0]; }
+    }
+    return null;
+  }
+  // Resolves to {lang, voice?} when we can speak, or {missing:true} when this device has no voice for the language.
+  function resolveVoice(code){
+    const prefs = TTS_PREFS[code] || [code];
+    state.voiceCache = state.voiceCache || {};
+    if (state.voiceCache[code]) return Promise.resolve(state.voiceCache[code]);
+    const remember = r => { if (!r.missing) state.voiceCache[code] = r; return r; };
+    const unsure = {lang: prefs[0]};                       // can't tell: just try, as before
+    const missing = code === "en" ? unsure : {missing: true};
+    if (NATIVE_TTS && !state.nativeTtsFailed){
+      if (typeof NATIVE_TTS.isLanguageSupported !== "function") return Promise.resolve(unsure);
+      let chain = Promise.resolve(null), failedCalls = 0;
+      prefs.forEach(p => { chain = chain.then(found => found || NATIVE_TTS.isLanguageSupported({lang: p})
+        .then(r => (r && r.supported) ? {lang: p} : null).catch(() => { failedCalls++; return null; })); });
+      return chain.then(found => remember(found || (failedCalls === prefs.length ? unsure : missing)));
+    }
+    return getVoicesAsync(1500).then(voices => {
+      if (!voices.length) return unsure;
+      const v = pickWebVoice(voices, prefs);
+      return v ? remember({lang: v.lang, voice: v}) : missing;
+    });
+  }
+  function voiceHelpWhere(){
+    const ua = navigator.userAgent || "";
+    if (IS_APP || /Android/i.test(ua)) return "Settings › General management › Text-to-speech";
+    if (/Electron|Windows/i.test(ua)) return "Windows Settings › Time & language › Speech";
+    if (/Mac OS X|Macintosh/i.test(ua)) return "System Settings › Accessibility › Spoken Content";
+    return "your device's speech settings";
+  }
 
   function startGeolocation(){
     if (NATIVE_BG){
@@ -8455,17 +8525,32 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
       return;
     }
     stopSpeaking(true);
-    speakWithLang(text, (LANGUAGES[state.lang] && LANGUAGES[state.lang].ttsLang) || "en-US", true);
+    const tok = state.playTok = (state.playTok || 0) + 1;
+    resolveVoice(state.lang).then(res => {
+      if (tok !== state.playTok) return;                // replaced or stopped while we were looking up voices
+      if (res.missing){
+        state.narrationDone = true; state.welcomePlaying = false;
+        helperSpeechDone();
+        setDot("dotAudio","warn"); setVoiceStatus("voiceError");
+        const label = (LANGUAGES[state.lang] && LANGUAGES[state.lang].label) || state.lang;
+        toast(t("voiceMissingToast", {lang: label, where: voiceHelpWhere()}), 9000);
+        updatePlaybackButtons();
+        checkGeofences();
+        return;
+      }
+      speakWithLang(text, res.lang, true, res.voice);
+    });
   }
   // Tries the requested language voice first; many phones don't have every
   // language's voice pack installed, so on failure this retries once with the
   // browser's default voice rather than just giving up on the narration.
-  function speakWithLang(text, lang, allowFallback){
+  function speakWithLang(text, lang, allowFallback, voice){
     const spoken = speechText(text);
     const utter = hasWebSpeech() ? new SpeechSynthesisUtterance(spoken) : {text: spoken};
     const myId = ++state.utterId;   // ignore late events from cancelled/replaced utterances
     utter.rate = 0.98;
     if (lang) utter.lang = lang;
+    if (voice) { try { utter.voice = voice; } catch(e){} }
     utter.onstart = () => { if (myId !== state.utterId) return; state.speaking = true; state.narrationStarted = true; state.narrationDone = false; setDot("dotAudio","ok"); setVoiceStatus("voiceSpeaking"); updatePlaybackButtons(); };
     utter.onend = () => { if (myId !== state.utterId) return; state.speaking = false; state.welcomePlaying = false; state.narrationDone = true; setVoiceStatus("voiceReady"); updatePlaybackButtons(); helperSpeechDone(); checkGeofences(); };
     utter.onerror = (e) => {
@@ -8475,7 +8560,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
       const missingVoice = code === "language-unavailable" || code === "voice-unavailable" || code === "synthesis-unavailable";
       const cancelled = code === "canceled" || code === "interrupted";
       // Retry once with the phone's default voice after any real failure, not only a missing voice.
-      if (allowFallback && !cancelled){
+      if (allowFallback && !cancelled && state.lang === "en"){
         if (missingVoice) toast(t("voiceFallbackToast"));
         speakWithLang(text, null, false);
         return;
@@ -8494,7 +8579,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
         const base = {text: utter.text, rate: 0.98, pitch: 1.0, volume: 1.0, queueStrategy: 0};
         const attempt = withLang => { const o = Object.assign({}, base); if (withLang && lang) o.lang = lang; return NATIVE_TTS.speak(o); };
         attempt(true)
-          .catch(err => { if (myId !== state.utterId) return Promise.reject(err); return attempt(false); })   // retry with the phone's default language
+          .catch(err => { if (myId !== state.utterId || state.lang !== "en") return Promise.reject(err); return attempt(false); })   // English only: retry with the phone's default voice
           .then(() => { if (myId === state.utterId) utter.onend(); })
           .catch(err => {
             if (myId !== state.utterId) return;
@@ -8513,6 +8598,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
   // silent = internal restart/close: don't mark the narration as finished or look for the next card.
   function stopSpeaking(silent){
     state.utterId++;
+    state.playTok = (state.playTok || 0) + 1;
     state.welcomePlaying = false;
     if (hasWebSpeech()) window.speechSynthesis.cancel();
     if (NATIVE_TTS && !state.nativeTtsFailed){ try { NATIVE_TTS.stop().catch(() => {}); } catch(e){} }

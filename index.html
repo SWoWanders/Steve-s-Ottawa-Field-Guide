@@ -668,7 +668,8 @@
   .voices-block label{display:block; font-weight:700; margin-bottom:4px;}
   .voices-help,.voices-steps{font-size:0.85rem; line-height:1.4; margin:6px 0;}
   .voices-list{list-style:none; margin:8px 0; padding:0;}
-  .voices-list li{display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px solid rgba(0,0,0,0.18); font-size:0.92rem;}
+  .voices-diag{font-size:0.7rem; opacity:0.65; margin:6px 0 0; word-break:break-word;}
+  .voices-list li{display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; padding:5px 0; border-bottom:1px solid rgba(0,0,0,0.18); font-size:0.92rem;}
   .voices-list .vs-ok{font-weight:700;} .voices-list .vs-none{font-weight:700; text-decoration:underline;}
   .voices-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
   /* You-are-here marker: dot + view cone (where you face) + arrow toward the next stop */
@@ -808,6 +809,7 @@
           <button class="ghost" id="btnVoiceCheck">Check again</button>
         </div>
         <p class="voices-steps" id="voicesSteps"></p>
+        <p class="voices-diag" id="voicesDiag"></p>
       </div>
       <div class="setting-row">
         <button class="ghost" id="btnAbout">About &amp; safety</button>
@@ -7691,11 +7693,24 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
      off, and narration is spoken by the phone's own text-to-speech. In a normal browser neither exists and
      the web versions below are used. If a native piece is missing or fails, we fall back to the web one. */
   const IS_APP = (function(){ try { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); } catch(e){ return false; } })();
-  const NATIVE_BG  = IS_APP ? (function(){ try { return Capacitor.registerPlugin("BackgroundGeolocation"); } catch(e){ return null; } })() : null;
-  const NATIVE_TTS = IS_APP ? (function(){ try { return Capacitor.registerPlugin("TextToSpeech"); } catch(e){ return null; } })() : null;
+  const NATIVE_ERRORS = [];
+  function getNativePlugin(name){
+    if (!IS_APP) return null;
+    try { const P = window.Capacitor && window.Capacitor.Plugins; if (P && P[name]) return P[name]; } catch(e){ NATIVE_ERRORS.push(name + ": " + String((e && e.message) || e).slice(0, 80)); }
+    try { return window.Capacitor.registerPlugin(name); } catch(e){ NATIVE_ERRORS.push(name + ": " + String((e && e.message) || e).slice(0, 80)); return null; }
+  }
+  const NATIVE_BG  = getNativePlugin("BackgroundGeolocation");
+  const NATIVE_TTS = getNativePlugin("TextToSpeech");
   // The Android app's built-in browser may have no web speech at all; the phone's own voice is used there.
   function hasWebSpeech(){ return ("speechSynthesis" in window) && typeof window.SpeechSynthesisUtterance === "function"; }
-  function canSpeak(){ return !!NATIVE_TTS || hasWebSpeech(); }
+  function phoneTts(){ return (IS_APP && window.AndroidTTS) ? window.AndroidTTS : null; }   // the app's own bridge to the phone's voice
+  function canSpeak(){ return !!phoneTts() || !!NATIVE_TTS || hasWebSpeech(); }
+  // Events from the phone's voice engine: ("u12", "start" | "done" | "stop" | "error:...")
+  window.__androidTts = function(id, ev){
+    const h = state.ttsHandlers && state.ttsHandlers[id];
+    if (h) h(ev);
+    if (h && (ev === "done" || ev.indexOf("error") === 0)) delete state.ttsHandlers[id];
+  };
   try { if (hasWebSpeech()) window.speechSynthesis.getVoices(); } catch(e){}   // starts the browser's lazy voice loading
   // Voice choice: for each narration language, the voices we will accept, best first. Instead of just
   // setting a language code (which can end up reading French or Chinese text in an English voice), we pick a
@@ -7738,6 +7753,15 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
     const remember = r => { if (!r.missing) state.voiceCache[code] = r; return r; };
     const unsure = {lang: prefs[0]};                       // can't tell: just try, as before
     const missing = (code === "en" && !strict) ? unsure : {missing: true};
+    if (phoneTts() && !state.androidTtsFailed){
+      let notReady = false;
+      for (const p of prefs){
+        let st = 99; try { st = Number(phoneTts().status(p)); } catch(e){}
+        if (st >= 0 && st < 90) return Promise.resolve(remember({lang: p, sure: true}));
+        if (st >= 90) notReady = true;
+      }
+      return Promise.resolve(notReady ? unsure : missing);
+    }
     if (NATIVE_TTS && !state.nativeTtsFailed){
       if (typeof NATIVE_TTS.isLanguageSupported !== "function") return Promise.resolve(unsure);
       let chain = Promise.resolve(null), failedCalls = 0;
@@ -7763,6 +7787,14 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
   }
   function refreshVoicesList(){
     const ul = document.getElementById("voicesList"); if (!ul) return;
+    const dg = document.getElementById("voicesDiag");
+    if (dg){
+      let eng = "none found";
+      if (phoneTts()){ let e = ""; try { e = phoneTts().engine(); } catch(x){} eng = "phone" + (e ? " (" + e + ")" : ""); }
+      else if (NATIVE_TTS) eng = "phone plugin";
+      else if (hasWebSpeech()) eng = "browser";
+      dg.textContent = "Voice engine: " + eng + " · Location: " + (state.locSource || "waiting") + (NATIVE_ERRORS.length ? " · " + NATIVE_ERRORS.join("; ") : "");
+    }
     ul.textContent = "";
     const slots = {};
     Object.keys(LANGUAGES).forEach(code => {
@@ -7809,7 +7841,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
             return;
           }
           if (!loc || state.testMode) return;
-          gotAny = true;
+          gotAny = true; state.locSource = "phone service";
           state.pos = {lat: loc.latitude, lon: loc.longitude, acc: loc.accuracy};
           setDot("dotGps","ok"); setGpsStatus("gpsLocked", {m: Math.round(loc.accuracy)});
           onPositionUpdate();
@@ -7830,6 +7862,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
     state.watchId = navigator.geolocation.watchPosition(
       (p) => {
         if (state.testMode) return; // ignore real GPS while simulating
+        state.locSource = "browser";
         state.pos = {lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy};
         setDot("dotGps","ok"); setGpsStatus("gpsLocked", {m: Math.round(p.coords.accuracy)});
         onPositionUpdate();
@@ -8701,6 +8734,30 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
       updatePlaybackButtons();
       checkGeofences();
     };
+    if (phoneTts() && !state.androidTtsFailed){
+      // The app's own bridge to the phone's voice: keeps talking with the screen off.
+      const id = "u" + myId;
+      state.ttsHandlers = state.ttsHandlers || {};
+      const giveUp = why => {
+        if (myId !== state.utterId) return;
+        state.speaking = false;
+        state.lastNativeError = why;
+        if (why === "lang-unavailable" || /^error/.test(why)){ utter.onerror({error: "phone voice: " + why}); return; }
+        state.androidTtsFailed = true;                      // bridge itself not usable: use the web voice if there is one
+        if (hasWebSpeech()) window.speechSynthesis.speak(utter); else utter.onerror({error: "phone voice: " + why});
+      };
+      state.ttsHandlers[id] = ev => {
+        if (myId !== state.utterId) return;
+        if (ev === "start") utter.onstart();
+        else if (ev === "done") utter.onend();
+        else if (ev.indexOf("error") === 0) giveUp(ev);
+      };
+      try {
+        const r = String(phoneTts().speak(id, utter.text, lang || "", 0.98));
+        if (r !== "ok"){ delete state.ttsHandlers[id]; giveUp(r); }
+        return;
+      } catch(e){ delete state.ttsHandlers[id]; giveUp(String((e && e.message) || e)); return; }
+    }
     if (NATIVE_TTS && !state.nativeTtsFailed){
       // Phone's own voice: keeps talking with the screen off. Same status updates as the web voice.
       try {
@@ -8730,6 +8787,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
     state.playTok = (state.playTok || 0) + 1;
     state.welcomePlaying = false;
     if (hasWebSpeech()) window.speechSynthesis.cancel();
+    if (phoneTts()){ try { phoneTts().stop(); } catch(e){} }
     if (NATIVE_TTS && !state.nativeTtsFailed){ try { NATIVE_TTS.stop().catch(() => {}); } catch(e){} }
     state.speaking = false;
     updatePlaybackButtons();

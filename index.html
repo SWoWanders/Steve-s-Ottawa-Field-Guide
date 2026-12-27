@@ -7297,6 +7297,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
     userMarker: null,
     headingIcon: null,
     stopMarkers: {},
+    stopLayers: {},
     wakeLock: null,
     lang: (function(){ try { return localStorage.getItem("ofg-lang") || "en"; } catch(e){ return "en"; } })(),
     gpsStatus: {key:"gpsWaiting", vars:null},
@@ -7561,6 +7562,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
     LOCATIONS.forEach(loc => {
       const pts = loc.points;
       const onClick = () => openStop(loc.id, {forcedNear:true});
+      const SL = state.stopLayers[loc.id] = {zone:[], edge:[], dot:[]};   // so a visited stop can be turned grey
       if (pts.length === 1 || !isConnected(loc)){
         // Single point, or multiple points with geofencing off — every point
         // is its own independent circle, with no connecting outline drawn.
@@ -7574,6 +7576,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
           range.on("click", onClick);
           center.on("click", onClick);
           if (i === 0) state.stopMarkers[loc.id] = range;
+          SL.zone.push(range); SL.dot.push(center);
         });
       } else {
         // Geofencing on, 2+ points: 2 points = a line segment (open); 3+ = a
@@ -7587,19 +7590,22 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
           pane:"zonePane", color:PAL.zone, weight:2, opacity:1, lineCap:"round", lineJoin:"round", interactive:false
         }).addTo(state.map);
         if (pts.length > 2){
-          L.polygon(latlngs, {pane:"zonePane", stroke:false, fillColor:PAL.zone, fillOpacity:1, interactive:false}).addTo(state.map);
+          SL.zone.push(L.polygon(latlngs, {pane:"zonePane", stroke:false, fillColor:PAL.zone, fillOpacity:1, interactive:false}).addTo(state.map));
         }
         state.bufferBands.push({layer:band, radius:loc.radius});
+        SL.zone.push(band);
         const outline = pts.length === 2
           ? L.polyline(latlngs, {color:PAL.edge, weight:3, opacity:0.85}).addTo(state.map).bindPopup(localized(loc, "name"))
           : L.polygon(latlngs, {color:PAL.edge2, weight:2, fillColor:"#000", fillOpacity:0}).addTo(state.map).bindPopup(localized(loc, "name"));
         outline.on("click", onClick);
+        SL.edge.push(outline);
         // Only the ends of a line (both points) or the start of an outline (one point) get a dot.
         (pts.length === 2 ? pts : [pts[0]]).forEach(p => {
           const dot = L.circleMarker([p.lat, p.lon], {
             radius:3, color:PAL.edge, weight:1.5, fillColor:PAL.dot, fillOpacity:0.95
           }).addTo(state.map);
           dot.on("click", onClick);
+          SL.dot.push(dot);
         });
         state.stopMarkers[loc.id] = outline;
       }
@@ -7637,6 +7643,21 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
       iconSize:[64,64], iconAnchor:[32,32]
     });
 
+  }
+
+  // A stop you have already visited turns grey on the map (its zone, outline and dot).
+  const GREY = {zone:"#9a9a9a", edge:"#6f6f6f", dot:"#b4b4b4"};
+  function greyVisitedStops(){
+    Object.keys(state.stopLayers || {}).forEach(id => {
+      if (!state.visited.has(id)) return;
+      const SL = state.stopLayers[id];
+      SL.zone.forEach(l => {
+        if (l instanceof L.Circle) l.setStyle({color:GREY.edge, fillColor:GREY.zone});
+        else l.setStyle({color:GREY.zone, fillColor:GREY.zone});
+      });
+      SL.edge.forEach(l => l.setStyle({color:GREY.edge}));
+      SL.dot.forEach(l => l.setStyle({color:GREY.edge, fillColor:GREY.dot}));
+    });
   }
 
   // The next stop = the nearest stop you have not visited yet. It glows and pulses red on the map,
@@ -8358,6 +8379,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !wind
 
     if (opts.triggeredByGeofence){
       state.visited.add(id);
+      greyVisitedStops();
       renderStopList();
       toast(t("arrivedToast", {name: localized(loc, "name")}));
       playScript(localized(loc, "script"));
